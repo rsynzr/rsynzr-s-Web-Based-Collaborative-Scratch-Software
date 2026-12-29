@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0f766e" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='4' width='20' height='12' rx='4' fill='%230f766e'/%3E%3Crect x='10' y='17' width='20' height='12' rx='4' fill='%23f59e0b'/%3E%3C/svg%3E" />
+    <title>rsynzr's Scratch Collab</title>
+  </head>
+  <body>
+    <section class="auth-screen" id="auth-screen">
+      <div class="landing-hero">
+        <div class="hero-copy">
+          <h2>Build one project,<br /><mark>together, live.</mark></h2>
+          <p>Block coding for classrooms and friends. See each other’s blocks move, chat, and talk while you build.</p>
+          <ul><li><b>Live blocks</b> Edits appear for everyone as they happen.</li><li><b>Chat and voice</b> Discuss without leaving the editor.</li><li><b>Classes</b> Teachers set assignments and collect projects.</li></ul>
+        </div>
+        <div class="auth-card">
+        <a class="brand auth-brand" href="/" aria-label="rsynzr's Scratch Collab">
+          <svg class="brand-logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="4" width="20" height="12" rx="4" fill="#0f766e"/><rect x="10" y="17" width="20" height="12" rx="4" fill="#f59e0b"/></svg>
+          <span>rsynzr's <b>Scratch Collab</b></span>
+        </a>
+        <h1 id="auth-title">Create together</h1>
+        <p class="auth-copy">Sign in or create an account to save projects and collaborate with friends.</p>
+        <div class="auth-tabs" role="tablist">
+          <button type="button" class="auth-tab active" id="login-tab">Log in</button>
+          <button type="button" class="auth-tab" id="register-tab">Create account</button>
+        </div>
+        <form class="auth-form" id="auth-form">
+          <label for="auth-username">Username</label>
+          <input id="auth-username" name="username" minlength="3" maxlength="24" autocomplete="username" required />
+          <label id="display-name-label" for="auth-display-name" hidden>Display name</label>
+          <input id="auth-display-name" name="displayName" maxlength="32" autocomplete="nickname" placeholder="Name collaborators will see" hidden />
+          <div id="auth-type-field" hidden>
+            <label for="auth-type">Account type</label>
+            <select id="auth-type">
+              <option value="personal">Personal or student</option>
+              <option value="teacher">Teacher</option>
+              <option value="school">School administrator</option>
+            </select>
+            <label for="auth-school-code">School sign-up code (only if this server requires one)</label>
+            <input id="auth-school-code" type="password" maxlength="128" autocomplete="off" />
+          </div>
+          <label for="auth-password">Password</label>
+          <input id="auth-password" name="password" type="password" minlength="10" maxlength="128" autocomplete="current-password" required />
+          <p class="auth-help" id="auth-help">Create a password with at least 10 characters.</p>
+          <p class="auth-error" id="auth-error" role="alert"></p>
+          <button class="button button-primary auth-submit" id="auth-submit" type="submit">Log in</button>
+        </form>
+        <p class="auth-privacy">Every collaborator uses a separate account. Passwords are securely hashed on this server.</p>
+      </div>
+    </div>
+      <div class="faq"><h2>Frequently asked questions</h2><p><a href="/guide.html">Read the full guide</a></p><details><summary>Do I need to install anything?</summary><p>No. rsynzr's Scratch Collab runs in your web browser.</p></details><details><summary>Can I use my Scratch projects?</summary><p>Yes. Load an .sb3 file, or save one to your computer. rsynzr's Scratch Collab is independent and not affiliated with the Scratch Foundation.</p></details><details><summary>Who can see my workspace?</summary><p>Only accounts that are members of it. When you submit an assignment, your teacher and school admin receive a copy.</p></details><details><summary>How do I join a class?</summary><p>Create a personal or student account, open Classes &amp; assignments, and enter your teacher’s class code.</p></details><details><summary>Why does voice not connect?</summary><p>Allow microphone access and use HTTPS. Some restrictive networks block voice; chat still works.</p></details></div>
+    </section>
+
+    <div id="app" hidden>
+      <section class="workspace-dashboard" id="workspace-dashboard" hidden>
+        <header class="dashboard-header">
+          <a class="brand" href="/" aria-label="rsynzr's Scratch Collab">
+            <svg class="brand-logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="4" width="20" height="12" rx="4" fill="#0f766e"/><rect x="10" y="17" width="20" height="12" rx="4" fill="#f59e0b"/></svg>
+            <span>rsynzr's <b>Scratch Collab</b></span>
+          </a>
+          <div class="dashboard-account">
+            <a class="button button-light" href="/school.html">Classes &amp; assignments</a>
+            <a class="button button-light" href="/guide.html">Guide</a>
+            <span class="account-name" id="dashboard-account-name"></span>
+            <button class="button button-logout" id="dashboard-logout-button" type="button">Log out</button>
+          </div>
+        </header>
+        <main class="dashboard-content">
+          <section class="dashboard-title">
+            <div>
+              <p class="eyebrow">YOUR CREATIVE SPACE</p>
+              <h1>My workspaces</h1>
+              <p class="muted">Open a project or start something new with your collaborators.</p>
+            </div>
+            <button class="button button-primary" id="create-project-button" type="button">New workspace</button>
+          </section>
+          <section class="dashboard-section">
+            <div class="section-heading">
+              <h2>Workspaces</h2>
+              <span class="muted" id="project-count"></span>
+            </div>
+            <div class="project-grid" id="project-grid"></div>
+            <p class="dashboard-empty" id="projects-empty" hidden>No workspaces yet. Create one to start building.</p>
+          </section>
+          <section class="dashboard-section inbox-section">
+            <div class="section-heading">
+              <div>
+                <h2>Invitations</h2>
+                <span class="muted">Workspace invites sent to your account</span>
+              </div>
+              <span class="inbox-count" id="inbox-count">0</span>
+            </div>
+            <div class="inbox-list" id="inbox-list"></div>
+            <p class="dashboard-empty" id="inbox-empty" hidden>No pending invitations.</p>
+          </section>
+        </main>
+      </section>
+      <div class="editor-view" id="editor-view" hidden>
+      <header class="topbar">
+        <div class="project-title">
+          <span class="project-dot"></span>
+          <span id="project-name">Untitled project</span>
+          <span class="save-state" id="save-state">Connecting…</span>
+          <span class="room-label" id="room-label"></span>
+        </div>
+        <div class="top-actions">
+          <div class="avatar-stack" id="avatar-stack" aria-label="Collaborators"></div>
+          <span class="account-name" id="account-name"></span>
+          <button class="button button-logout" id="workspaces-button" type="button">Workspaces</button>
+          <button class="button button-light" id="permissions-button" type="button" hidden>Access</button>
+          <button class="button button-light" id="invite-button" type="button">Invite</button>
+          <input id="sb3-input" type="file" accept=".sb3,application/x.scratch.sb3" hidden />
+          <button class="button button-light" id="upload-button" type="button" title="Upload a Scratch project (.sb3)">Load</button>
+          <button class="button button-light" id="download-button" type="button" title="Download a Scratch project (.sb3)">Save to computer</button>
+          <button class="button button-light" id="chat-toggle" type="button" aria-pressed="false">Chat</button>
+          <button class="button button-voice" id="voice-button" type="button" aria-pressed="false">Voice</button>
+          <button class="button button-logout" id="logout-button" type="button">Log out</button>
+        </div>
+      </header>
+
+      <main class="workspace-shell">
+        <section class="editor-panel" aria-label="Official Scratch editor">
+          <div class="scratch-gui-root" id="scratch-gui-root"></div>
+          <div class="remote-cursors" id="remote-cursors" aria-hidden="true"></div>
+        </section>
+
+        <aside class="right-panel collaboration-panel" aria-label="Live collaboration">
+          <section class="collab-section">
+            <div class="section-heading chat-heading">
+              <div>
+                <h2>Collaborators</h2>
+                <span class="muted" id="online-count">Connecting…</span>
+              </div>
+              <span class="online-indicator" title="Connection active"></span>
+            </div>
+            <div class="messages" id="messages" aria-live="polite"></div>
+            <form class="chat-form" id="chat-form">
+              <label class="sr-only" for="chat-input">Write a message</label>
+              <input id="chat-input" maxlength="1000" placeholder="Message your collaborators…" autocomplete="off" />
+              <button type="submit" aria-label="Send message">Send</button>
+            </form>
+            <p class="voice-hint" id="voice-hint">Turn on voice to talk with your collaborators.</p>
+          </section>
+        </aside>
+      </main>
+      <div class="legacy-sync-workspace" id="block-editor" aria-hidden="true"></div>
+      </div>
+    </div>
+    <dialog class="permissions-dialog" id="permissions-dialog">
+      <form class="permissions-card" id="invite-user-form">
+        <div class="section-heading">
+          <div>
+            <h2>Manage access</h2>
+            <span class="muted">Invite accounts and manage workspace roles</span>
+          </div>
+          <button class="dialog-close" id="permissions-close" type="button" aria-label="Close">Close</button>
+        </div>
+        <label for="invite-username">Invite by username</label>
+        <div class="invite-controls">
+          <input id="invite-username" name="username" required minlength="3" maxlength="24" placeholder="username" />
+          <select id="invite-role" aria-label="Invitation role">
+            <option value="editor">Editor</option>
+            <option value="viewer">Viewer</option>
+          </select>
+          <button class="button button-primary" type="submit">Invite</button>
+        </div>
+        <p class="dialog-error" id="permissions-error" role="status"></p>
+        <div class="member-list" id="member-list"></div>
+      </form>
+    </dialog>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
