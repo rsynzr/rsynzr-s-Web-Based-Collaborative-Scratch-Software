@@ -79,14 +79,25 @@ export function createCluster({ dataDirectory, accounts, projects, storage, live
   // ---- talking to other servers -------------------------------------------------------------------------------------
   async function ask(name, path, { body, timeout = 30_000 } = {}) {
     const peer = peers.get(name), method = body === undefined ? 'GET' : 'POST';
-    const time = String(Date.now()), nonce = randomUUID(), target = `/api/cluster/peer/${path}`;
+    const time = String(Date.now()), nonce = randomUUID();
+    // fetch sends ' as %27, so it must be signed that way too.
+    const target = `/api/cluster/peer/${path}`.replaceAll("'", '%27');
     // Encrypted both ways: moving a workspace takes password hashes along.
     const text = body === undefined ? '' : seal(Buffer.from(JSON.stringify(body)), peer.secret, nonce);
     const signature = sign(`cluster ${method} ${time} ${nonce} ${target} ${sha256(text)}`, peer.secret);
-    const answer = await fetch(peer.url + target, {
-      method, ...(text && { body: text }), signal: AbortSignal.timeout(timeout),
+    const options = {
+      method, ...(text && { body: text }), signal: AbortSignal.timeout(timeout), redirect: 'manual',
       headers: { 'x-peer': own, 'x-time': time, 'x-nonce': nonce, 'x-sig': signature }
-    });
+    };
+    let address = new URL(peer.url + target);
+    let answer = await fetch(address, options);
+    // Followed by hand: fetch would turn a POST into a GET without a body after 301 or 302 (http -> https).
+    for (let hops = 0; hops < 3 && [301, 302, 303, 307, 308].includes(answer.status); hops += 1) {
+      const next = new URL(answer.headers.get('location') || '', address);
+      if (next.hostname !== address.hostname || (address.protocol === 'https:' && next.protocol !== 'https:')) break;
+      address = next;
+      answer = await fetch(address, options);
+    }
     if (!answer.ok) throw Object.assign(new Error(`${answer.status} from server ${name}: ${(await answer.text()).slice(0, 200)}`), { peerStatus: answer.status });
     return unseal(Buffer.from(await answer.arrayBuffer()), peer.secret, nonce);
   }
@@ -517,8 +528,10 @@ export function createCluster({ dataDirectory, accounts, projects, storage, live
     const bytes = request.method === 'POST' ? await readBytes(request, 8 * MB) : '';
     const now = Date.now();
     for (const [old, expires] of nonces) if (expires < now) nonces.delete(old);
-    if (!(Math.abs(now - time) < 60_000) || nonces.has(nonce) || !sameText(signature, sign(`cluster ${request.method} ${time} ${nonce} ${url.pathname}${url.search} ${sha256(bytes)}`, peer.secret))) {
-      fail(403, 'Not allowed. Check the shared secret and the clocks of both servers.');
+    if (!(Math.abs(now - time) < 60_000)) fail(403, `Not allowed. The clocks of both servers differ by ${Math.round((now - time) / 1000)} seconds.`);
+    if (nonces.has(nonce)) fail(403, 'Not allowed. This request arrived twice.');
+    if (!sameText(signature, sign(`cluster ${request.method} ${time} ${nonce} ${url.pathname}${url.search} ${sha256(bytes)}`, peer.secret))) {
+      fail(403, `Not allowed. The signature of this ${request.method} does not match: check the shared secret, and that no proxy changes requests.`);
     }
     nonces.set(nonce, now + 120_000);
     const body = bytes.length ? JSON.parse(unseal(bytes, peer.secret, nonce)) : {};
