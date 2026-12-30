@@ -1,81 +1,71 @@
-# rsynzr's Scratch Collab: User and Administrator Guide
+# Guide
 
-A self-hosted, Scratch-compatible block editor with live collaboration, classes and assignments. It is independent and not affiliated with the Scratch Foundation.
+## Workspaces
 
-## 1. Installation
+Press **New workspace** and choose Scratch or Arduino. Everything you do is saved by itself.
 
-Requires Node.js 22.12 or newer (below 25).
+- **Share** invites someone by username, or gives you a link. Editors change things; viewers look, chat and download.
+- You see where others point. A stack that someone else has picked up is locked until they let go.
+- **Chat** and **Voice** are at the top. Voice needs https, and may not work in networks that block direct connections.
+- The menu at the top right opens a file from your computer, saves the project to your computer, and shows the **version history**.
 
-```bash
-cp .env.example .env
-npm install
-npm start
-```
+Going back to an older version never loses anything: what was there before stays in the list. Name a version before you try something risky, and it is kept for good.
 
-| Variable | Purpose |
-|---|---|
-| `PORT` | Port to listen on (default 4173). |
-| `DATA_DIR` | Where accounts, projects and submissions are stored. |
-| `COOKIE_SECURE` | `true` when served over HTTPS. |
-| `TRUST_CF_HEADERS` | `true` only if the server is reachable through Cloudflare alone. |
-| `SCHOOL_SIGNUP_CODE` | Optional. If set, registering a school administrator requires it. |
+## Scratch
 
-See [deploy.md](../deploy.md) for Pterodactyl and Cloudflare Tunnel. Back up all of `DATA_DIR` before upgrading.
+This is the full TurboWarp editor. You can open .sb3, .sb2 and .sb files, and save .sb3 files that work on the Scratch website. Pen, music and the other built-in extensions work for everyone in the workspace. Extensions from unknown websites are refused, because they could read what others do here.
 
-## 2. Account types
+## Arduino
 
-| Type | Created by | Can do |
-|---|---|---|
-| Personal or student | Self-registration, teacher or school admin | Workspaces, collaboration, join a class, submit work |
-| Teacher | Self-registration or school admin | Classes, students, assignments, grading |
-| School administrator | Self-registration | Everything within their own school |
+1. Choose your **board** at the top. If its pins differ from the ones in your blocks, the editor offers to move them.
+2. Drag blocks. **C++ code** on the right shows the program that they make.
+3. **Check** compiles the program. If there is a mistake, it shows you the block.
+4. **Upload to board** sends it over USB. This needs Chrome or Edge on a computer. Choose the port of your board in the list that appears.
+5. **Serial** shows what the program prints, as text or as a chart.
 
-Anyone can still register a personal account without belonging to a school. Each school only sees its own teachers and classes. Usernames are unique across the whole server, so a prefix such as `north_amy` helps.
+No board? **Simulator** runs the real program for an Uno or Nano, with the LEDs, buttons, sensors, motors and displays from your blocks.
 
-## 3. School administrators
+Some boards cannot be reached from a browser. Then you download the program, and the editor tells you how to put it on the board. A Pico, for example, appears as a drive that you copy one file to.
 
-Open **Classes & assignments**.
+### Libraries
 
-- **Teacher invite code:** give it to teachers who registered themselves. Change it at any time with a random or custom code (6–20 letters or numbers).
-- **Create teacher or personal accounts:** see section 5.
-- **Classes:** create, rename, reassign to another teacher, or delete.
-- **Accounts:** reset passwords and disable or enable accounts created by your school. Self-registered accounts can only be removed from your school or classes.
+Press **Libraries** and search by name, sensor or chip. **Add** installs the library on the server if needed and puts its functions in the list of blocks, at the end.
 
-## 4. Teachers
+- Start with the **new … called …** block under **when Arduino starts**. It makes the object that the other blocks use.
+- **Examples** shows the programs that come with the library. They tell you in which order to use its functions.
+- You can also paste a link to a GitHub project, or use a .zip file. Such a library belongs to that workspace only.
+- Functions that cannot become a block can still be used in the C++ blocks.
 
-- Join a school with its code (optional; teachers can work independently).
-- Create as many classes as needed (up to 50). Share the class code, or create student accounts directly.
-- Release one student, or everyone when a class graduates.
-- Give assignments with instructions and an optional due date.
-- Download submitted `.sb3` files, then give a score from 0 to 100 and feedback.
-- Reset or disable student accounts in your classes that you or your school created.
+### If uploading does not work
 
-## 5. Bulk account creation
+- Use a USB cable that carries data. Many charging cables do not.
+- Close other programs that use the board, such as the Arduino IDE.
+- Take the wires out of pins 0 and 1 while uploading to an Uno, Nano or Mega.
+- On some ESP32 boards you have to hold the BOOT button until the upload starts.
 
-Enter one account per line, up to 500 at a time:
+## Students
 
-```
-north_amy, Amy Wong
-north_ben, Ben Ortiz
-```
+1. Open **Classes** and enter the code from your teacher. You can be in one class at a time.
+2. Choose a workspace under the assignment and press **Hand in**. Your teacher gets a copy of that moment.
+3. You can hand in again. The new copy replaces the old one and clears the grade.
 
-Usernames are 3–24 letters, numbers or underscores (saved in lowercase). If any line is invalid or taken, nothing is created. Passwords are generated and **shown once**: copy them or download the CSV, store it safely, and ask users to change their password under **Change my password**.
+## Teachers
 
-## 6. Students
+- Make a class and give its code to your students, or make accounts for them: one on each line, as `username, Full name`, up to 500 at a time. The passwords are shown once. Copy or download them.
+- Give assignments, with instructions and a last day if you like. Download what is handed in, then give a score from 0 to 100 and feedback.
+- You can set a new password for students in your classes, or switch their account off, if you or your school made the account.
+- With a school code you can join your school. You can also work without one.
 
-1. Sign in, open **Classes & assignments** and enter the class code if you are not already in a class. A student belongs to one class at a time.
-2. Create a workspace and open it once so it saves.
-3. Choose the workspace under the assignment and press **Submit**. A copy is taken at that moment, so wait a few seconds after your last edit. Submitting again replaces it and clears the grade.
+## School administrators
 
-## 7. Collaboration
+You see the teachers and classes of your own school only. Give teachers your code, or make accounts for them. You can move a class to another teacher, and look after the accounts that your school made. On some servers you need a sign-up code from the owner to register as a school administrator.
 
-Invite others to a workspace as editor or viewer. Block edits appear live, with chat and voice. Voice needs HTTPS and may fail on restrictive networks because no TURN relay is configured.
+## The owner of the server
 
-## 8. Security and limitations
+The first account looks after the server, or the usernames in `ADMIN_USERS`. When that person chooses a board that is not installed yet, the site offers to install it. The files `README.md` and `deploy.md` that come with the program explain installation, settings and backups.
 
-- Passwords are stored as scrypt hashes; login attempts are rate limited.
-- Projects using custom extensions from outside `extensions.turbowarp.org` are refused.
-- The editor page needs `unsafe-eval`, which TurboWarp requires.
-- There is no permanent account deletion and no email password recovery.
-- Simultaneous edits to the same block are not merged.
-- The license terms of the bundled components apply; see `LICENSE`.
+## Safety
+
+- Passwords are stored as scrypt hashes. After several wrong attempts, logging in is blocked for a minute.
+- Programs from users are only compiled on the server and never run there. The compiler works in a closed-off space without network access.
+- Accounts cannot be deleted, and there is no password recovery by email. Ask your teacher, your school or the owner.

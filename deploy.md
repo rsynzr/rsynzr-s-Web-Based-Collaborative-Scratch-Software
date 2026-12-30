@@ -1,23 +1,62 @@
-# Deploy to Pterodactyl with Cloudflare Tunnel
+# Put it on a server
 
-The app runs on the generic Node.js egg available in Pterodactyl; a custom egg is not required. Use Node.js 22.12 or newer (up to Node 24). Node 22 is recommended.
+Use a Linux server with Node.js 22.12 or newer, below 25. For Scratch alone, 1 GB of memory is enough. To compile Arduino programs, plan 2 GB of memory (4 GB for ESP32) and the disk space below.
 
-## 1. Configure the Pterodactyl server
+## 1. On a VPS
 
-1. Create a server using a Node.js egg and a Node 22.12+ image.
-2. Allocate a TCP port. Set the server's `PORT` environment variable to that allocation; the app binds to `0.0.0.0`. The local default is `4173`.
-3. Upload the project files, including `package.json` and `package-lock.json`. Do not upload `node_modules/`.
-4. Set the startup command to `npm start`. The egg can install dependencies with `npm install`; the `postinstall` script builds the frontend.
-5. Copy [.env.example](./.env.example) to `.env`. For a public HTTPS hostname, set `COOKIE_SECURE=true`. Set `TRUST_CF_HEADERS=true` only when direct access to the app port is blocked and requests can only come through Cloudflare.
-6. Start the server and verify `https://your-host/api/health` returns `{"ok":true}`.
+```bash
+sudo apt install -y git bubblewrap python3
+git clone https://github.com/rsynzr/rsynzr-s-Web-Based-Collaborative-Scratch-Software.git collab
+cd collab
+cp .env.example .env
+npm install
+npm run arduino:setup
+npm start
+```
 
-The app creates `DATA_DIR` automatically (default `./data`). The directory holds user/session data, room metadata, project drafts (`*.draft.json`), edit journals (`*.draft-events.jsonl`), chat history, and uploaded `.sb3` baseline archives. Mount it on persistent storage, back it up, and restrict access. A reinstall that removes server files will also remove data unless it is on a persistent mount.
+- `bubblewrap` locks the compiler in: it can read the compiler and its libraries, and nothing else on the server. Without it the site still compiles, but people cannot upload their own library files.
+- `python3` is needed by the ESP32 and ESP8266 packages.
 
-If the egg does not run install scripts, run `npm install` in the server console once. Run `npm run build` after source changes and restart the server.
+To keep it running, make `/etc/systemd/system/collab.service`:
 
-## 2. Configure Cloudflare Tunnel
+```ini
+[Unit]
+Description=Scratch Collab
+After=network.target
 
-Run `cloudflared` on a host that can reach the Pterodactyl allocation. Example ingress:
+[Service]
+User=collab
+WorkingDirectory=/home/collab/collab
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node server.js
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Then run `sudo systemctl enable --now collab`. `https://your-host/api/health` answers `{"ok":true}`.
+
+## 2. Boards and disk space
+
+| Name | Boards | About |
+|---|---|---|
+| `avr` | Uno, Nano, Mega, Leonardo, Micro | 250 MB |
+| `esp8266` | NodeMCU, D1 mini and every other ESP8266 | 700 MB |
+| `esp32` | Every ESP32, S2, S3, C3, C5, C6, H2 and P4 | 6 GB |
+| `rp2040` | Raspberry Pi Pico, Pico W, Pico 2 | 2.5 GB |
+| `renesas`, `megaavr`, `samd`, `mbed`, `sam` | Uno R4, Nano Every, Zero and MKR, Nano 33 BLE, Due | 250 MB to 1.5 GB each |
+| `stm32`, `teensy`, `attiny` | Blue Pill and Nucleo, Teensy, ATtiny85 | 300 MB to 3.5 GB each |
+
+Install more with `npm run arduino:setup -- --boards=rp2040,stm32`, or on the site: choose a board that is not installed yet while you are logged in as the owner. The owner is the first account, or the names in `ADMIN_USERS`. An installation is skipped when the disk would become too full.
+
+The first program for a board takes one to three minutes, because the whole core is compiled. After that it takes seconds.
+
+## 3. HTTPS
+
+Voice chat and uploading to a board only work over HTTPS. Set `COOKIE_SECURE=true` when the site has it.
+
+With **Cloudflare Tunnel**, run `cloudflared` where it can reach the port of the app:
 
 ```yaml
 tunnel: <TUNNEL-UUID>
@@ -25,37 +64,44 @@ credentials-file: /etc/cloudflared/<TUNNEL-UUID>.json
 
 ingress:
   - hostname: studio.example.com
-    service: http://127.0.0.1:<ALLOCATED-PORT>
+    service: http://127.0.0.1:4173
   - service: http_status:404
 ```
-
-Replace placeholders and keep Cloudflare credentials out of the repository. If `cloudflared` runs in a different container or host, `127.0.0.1` refers to that container/host; use a reachable Pterodactyl node address instead. Restrict the app port so only the trusted proxy/tunnel can reach it, especially when `TRUST_CF_HEADERS=true`.
-
-Route the hostname to the tunnel and start it:
 
 ```bash
 cloudflared tunnel route dns <TUNNEL-NAME> studio.example.com
 cloudflared tunnel run <TUNNEL-NAME>
 ```
 
-Cloudflare Tunnel supports the app's WebSocket connection over `wss` on the same HTTPS hostname. The browser needs HTTPS for microphone access. Do not expose the app directly to the public Internet if you rely on Cloudflare forwarded-IP headers.
+Set `TRUST_CF_HEADERS=true` only when nobody can reach the port of the app except through Cloudflare.
 
-## 3. Collaboration and `.sb3` data
+With **nginx**, pass the live connection along and allow larger uploads:
 
-- Users can create multiple workspaces from the dashboard. Each account sees its workspaces and its pending invitation inbox.
-- The project owner invites registered accounts by username as an editor or viewer. Editors can edit/import; viewers can access the project, chat, and download but cannot edit/import. Owners can change roles or remove members from the **Access** dialog. The existing seven-day invite-link flow remains available and grants editor access.
-- Workspace block operations sync live to room members; accepted operations are appended to a separate journal and flushed every five seconds. The Scratch `project.json` draft is checkpointed about every five seconds, retaining journal entries newer than the checkpoint. The uploaded `.sb3` is the baseline/media source; full `.sb3` import/export remains available to project members. Archive limits are 25 MB compressed, 100 MB expanded, and 2,000 files.
-- **Download .sb3** creates a local copy from the current editor state; **Upload .sb3** imports/replaces the shared project. Back up or download a copy before importing a replacement.
-- The official GUI is licensed under AGPL-3.0-only. Review the license and source-distribution obligations before deploying a modified network service.
-- The official GUI dependency tree has unresolved npm audit findings, including a critical `hull.js` code-injection advisory. This app must not be described as fully hardened until that dependency risk is resolved and verified.
-- Drag positions stream live, with a server-side lock per target/stack preventing another collaborator from dragging the same stack. Workspace operations are sequenced and edits to non-selected sprites are applied directly to their VM block data. Same-block/field concurrency is not merged with OT/CRDT and can be order-dependent. Sprite add/delete/reorder is not synchronized live; adding or deleting sprites is rejected by draft validation. Costume, sound, stage, and other non-workspace changes are not live operations and can be overwritten by another draft checkpoint.
-- Disjoint block edits can be made concurrently and are serialized by server sequence. This is operation-based sync, not conflict-free merge; edits to the same block/field remain order-dependent. The editor uses official Scratch GUI/VM rather than TurboWarp because the current collaboration transport is coupled to Scratch Blockly and VM APIs.
-- If a workspace edit is rejected (for example, due to an expired drag lock or a full journal), autosave pauses and the local project must be downloaded for recovery before reloading.
-- Voice signaling uses WebSocket, but audio flows directly between browsers using WebRTC. The app uses a public STUN server; networks with restrictive NAT/firewalls may need a separately operated TURN relay. Cloudflare Tunnel is not a TURN relay.
+```nginx
+location / {
+  proxy_pass http://127.0.0.1:4173;
+  proxy_http_version 1.1;
+  proxy_set_header Host $host;
+  proxy_set_header Upgrade $http_upgrade;
+  proxy_set_header Connection "upgrade";
+  proxy_read_timeout 1h;
+  client_max_body_size 30m;
+}
+```
 
-## Upgrade
+## 4. On Pterodactyl
 
-1. Back up `DATA_DIR`.
-2. Update the source.
-3. Run `npm install` (or `npm run build` if dependencies did not change).
-4. Restart the Pterodactyl server and verify `/api/health`.
+The generic Node.js egg works, with a Node 22.12+ image.
+
+1. Allocate a port and set `PORT` to it.
+2. Upload the files without `node_modules`. Set the startup command to `npm start`.
+3. Put `DATA_DIR` on persistent storage. Reinstalling the server deletes the other files.
+4. For Arduino, set `ARDUINO_AUTO_SETUP=true` and give the server enough disk space. Containers usually have no `bubblewrap` and no `python3`: Uno, Nano and Mega work, ESP boards need an image with Python, and people cannot upload their own library files.
+
+## 5. Upgrade and back up
+
+1. Back up `DATA_DIR`. You can leave out `DATA_DIR/arduino`, which can be downloaded again.
+2. `git pull`, then `npm install`.
+3. Restart. Projects from version 1 are moved to the new layout at the first start; their old files stay in `DATA_DIR/old-format`.
+
+Voice goes directly between browsers through a public STUN server. In networks that block this, such as some schools, voice needs a TURN server, which this app does not include.

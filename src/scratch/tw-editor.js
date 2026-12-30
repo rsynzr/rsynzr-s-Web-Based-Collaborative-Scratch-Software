@@ -16,6 +16,8 @@ function findEditor(doc) {
 }
 
 export function mountTurboWarp(container) {
+  // Blue is the look of Scratch itself. Whoever picks another theme in the editor's settings keeps that one.
+  try { if (!localStorage.getItem('tw:theme')) localStorage.setItem('tw:theme', JSON.stringify({ accent: 'blue' })); } catch { /* private mode */ }
   const frame = document.createElement('iframe');
   frame.src = '/tw/editor.html';
   frame.title = 'TurboWarp editor';
@@ -29,10 +31,13 @@ export function mountTurboWarp(container) {
       if (editor?.vm.editingTarget && !frame.contentDocument.querySelector('#brand-theme')) {
         const style = frame.contentDocument.createElement('style');
         style.id = 'brand-theme';
-        style.textContent = ':root{--looks-secondary:#0f766e!important;--looks-secondary-dark:#0b5c56!important;--looks-transparent:#0f766e59!important;--looks-light-transparent:#0f766e26!important;--extensions-primary:#0f766e!important;--extensions-tertiary:#0b5c56!important;--menu-bar-background:#0f766e!important}';
+        style.textContent = `
+          /* These belong to the TurboWarp website, not to a shared workspace. */
+          [class*="menu-bar_menu-bar-item"]:has([class*="community-button_"]),[class*="menu-bar_menu-bar-item"]:has([class*="community-button_"]) + [class*="divider_divider"],[class*="menu-bar_feedback-"],[class*="menu-bar_account-info-group"],[class*="menu-bar_title-field"],[class*="menu-bar_author-info"],[class*="project-title-input_"]{display:none!important}
+          body.viewing .blocklyFlyout,body.viewing .blocklyToolboxDiv,body.viewing [class*="sprite-selector_"] [class*="action-menu_"],body.viewing [class*="stage-selector_"] [class*="action-menu_"],body.viewing [class*="menu-bar_file-group"],body.viewing [class*="gui_extension-button-container"]{pointer-events:none!important;opacity:.45}`;
         frame.contentDocument.head.append(style);
       }
-      if (editor?.vm.editingTarget) setTimeout(() => resolve(editor), 500);
+      if (editor?.vm.editingTarget) setTimeout(() => resolve({ ...editor, frame }), 500);
       else if (Date.now() > deadline) reject(new Error('The TurboWarp editor did not start.'));
       else setTimeout(check, 200);
     };

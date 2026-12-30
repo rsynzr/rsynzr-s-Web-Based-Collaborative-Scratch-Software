@@ -1,51 +1,65 @@
 # rsynzr's Scratch Collab
 
-See the [user and administrator guide](./docs/GUIDE.md) for schools, classes, assignments and accounts.
+Build Scratch games and Arduino gadgets with blocks, together and live. You run it on your own server.
 
-A self-hosted Scratch editor using the open-source [TurboWarp](https://turbowarp.org/) editor. The application UI is in English. Each collaborator has an individual account; the project owner can invite other accounts to a room.
+- **Scratch workspaces** use the full [TurboWarp](https://turbowarp.org/) editor. Blocks, sprites, costumes, sounds, variables and comments reach everyone at once.
+- **Arduino workspaces** have their own block editor with about 160 blocks. The blocks become C++, the server compiles it, and the browser sends it to the board over USB. There is a simulator for people without a board.
+- **About 850 boards**, taken from the official Arduino cores: Uno, Nano, Mega, Leonardo, Uno R4, every ESP32 and ESP8266, Raspberry Pi Pico, STM32 and more.
+- **Any Arduino library.** Search the official list from the editor and the server installs it. A .zip file or a GitHub link works too. Its functions appear as blocks.
+- **Version history.** Every edit is stored at once. You can name a moment and go back to it.
+- **People.** Invitations, viewers and editors, chat, voice, cursors, and classes with assignments.
 
-## Features
+The [guide](./docs/GUIDE.md) explains how to use it. [deploy.md](./deploy.md) explains how to put it on a server.
 
-- Individual username/password accounts, project membership checks, and seven-day owner-created invitations.
-- A multi-workspace dashboard lists projects shared with your account and an invitation inbox accepts or declines username-based invitations.
-- Owners can invite accounts as editors or viewers, change a member's role, and remove access. Editors can modify and import projects; viewers can run/read projects and chat but cannot edit or import.
-- The project editor is the TurboWarp editor, with its native stage, sprite list, code/costume/sound tabs, toolbox, and run controls. Collaboration controls and chat sit outside the editor; there is no replacement stage or hand-built Scratch-like block toolbox in the visible editor.
-- Account-based project rooms, invitations, presence, chat, and WebRTC voice chat.
-- Scratch project drafts autosave to the server about every five seconds. **Download .sb3** saves a local copy; **Upload .sb3** imports/replaces the shared project. Uploads are limited to 25 MB compressed, 100 MB expanded, and 2,000 files.
-- Workspace block operations (create, delete, change, move, variables, and block comments) are sent to collaborators live and applied in server sequence order. Dragging streams positions and holds a per-target stack lock until release; drag movement updates are coalesced so only the final position needs to enter the durable edit journal.
-- Autosave checkpoints the Scratch `project.json` draft about every five seconds. Accepted operations are journaled separately and flushed to disk every five seconds; checkpoints retain later journal entries. The original `.sb3` archive remains the media/baseline source, while import and export use full `.sb3` files.
-- GitHub Actions validates the build and JavaScript syntax on Node.js 22 and 24.
-- WebRTC peer-to-peer voice chat. Microphone access requires HTTPS; some networks need a separately hosted TURN relay.
+## Run it
 
-## Run locally
+You need Node.js 22.12 or newer, below 25.
 
 ```bash
+cp .env.example .env
 npm install
-npm run dev
-```
-
-Use Node.js 22.12 or newer (up to Node 24). Open the address printed by the server (default `http://localhost:4173`) and create an account. Use **Invite** to copy a room link for another account.
-
-For production:
-
-```bash
-npm run build
 npm start
 ```
 
-Copy [.env.example](./.env.example) to `.env` and set `PORT`, `DATA_DIR`, and secure-cookie/proxy options for your environment. Pterodactyl and Cloudflare Tunnel instructions are in [deploy.md](./deploy.md).
+Open `http://localhost:4173` and make an account. The first account looks after the server: it can install boards.
 
-## Storage and project compatibility
+To compile Arduino programs, press **Check** in an Arduino workspace as that first user, or run:
 
-- `DATA_DIR` contains account hashes/sessions, room metadata, the separate `*.draft.json` project checkpoints, `*.draft-events.jsonl` operation journals, chat history, and the original uploaded `.sb3` archive. Back up this directory and restrict filesystem access.
-- The `.sb3` upload limit is 25 MB compressed; draft checkpoints and event journals have separate size limits.
-- Collaboration uses the TurboWarp editor. The editor served from `tw/` is TurboWarp.
-- Live operation sync does not use OT/CRDT. Concurrent edits to the same block or field can be order-dependent. Edits to non-selected sprites are applied directly to their VM block data, so they do not wait for the collaborator to select that sprite. Adding, deleting, or reordering sprites is not synchronized as a live operation; adding or deleting sprites is rejected by draft validation. Costume, sound, stage, and project-setting changes are not live operations and may be overwritten by a later draft checkpoint.
-- Block edits from different collaborators are accepted independently and serialized by the server. Separate blocks can be edited at the same time; a lock blocks edits to its stack while leaving unrelated blocks editable. Operations on the same block/field outside that lock remain last-writer/order-dependent rather than CRDT-merged.
-- If an edit is rejected (for example, because a drag lock expired or the journal reached its limit), autosave pauses and the local project remains available to download for recovery; reload only after saving a local copy.
-- The GUI package is licensed under AGPL-3.0-only. Review its license and source-distribution obligations before deployment.
-- The official Scratch GUI dependency tree currently reports unresolved npm audit advisories, including a critical `hull.js` code-injection advisory. Do not treat this dependency set as fully hardened until upstream fixes are available and verified.
-- Voice signaling uses the room WebSocket, but audio is peer-to-peer and does not pass through Cloudflare Tunnel. Cloudflare Tunnel is not a TURN relay. Restrictive networks may require an independently configured TURN service.
+```bash
+npm run arduino:setup
+```
+
+This downloads `arduino-cli`, the boards and the libraries into `DATA_DIR/arduino`. It needs about 8 GB for Uno, ESP8266 and ESP32 together. `npm run arduino:setup -- --boards=avr` needs less than 1 GB.
+
+For development, `npm run dev` reloads the pages when you change them.
+
+## How projects are saved
+
+Each project has one folder in `DATA_DIR/projects`:
+
+| File | What it is |
+|---|---|
+| `project.json` | Name, members and settings, and the list of versions |
+| `journal.jsonl` | Edits since the last version, one on each line |
+| `versions/` | The whole project at earlier moments, compressed |
+| `assets/` | Costumes and sounds, each stored once |
+| `chat.json`, `sketch.ino` | The last messages, and the C++ of an Arduino project |
+
+An edit is confirmed to the browser once it is in the journal. After a pause the server turns the journal into a new version. Versions close to now are kept every few minutes, older ones every few hours or once a day, and named ones stay. A crash at any moment leaves the project as it was at the last confirmed edit.
+
+Projects from version 1 are moved to this layout at the first start. The old files stay in `DATA_DIR/old-format`; delete that folder when everything looks right.
+
+## How live editing works
+
+The server numbers every edit. Everyone applies the edits in that order with the same rules (`shared/scratch-model.js` for Scratch, Blockly itself for Arduino), so everyone ends up with the same project. What you do yourself is visible at once. When two people change the same blocks in the same moment, the edit with the higher number wins and both screens show the same result.
+
+## Tests
+
+```bash
+npm test
+```
+
+The tests start the real server on a temporary folder. The tests that compile and simulate Arduino programs run when `ARDUINO_CLI` points to a working `arduino-cli`.
 
 ## License
 
@@ -53,19 +67,4 @@ Copyright (C) 2026 the project contributors.
 
 This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License, version 3, as published by the Free Software Foundation. It is distributed WITHOUT ANY WARRANTY. See [LICENSE](LICENSE).
 
-The editor is based on [TurboWarp](https://github.com/TurboWarp), which is GPL-3.0. TurboWarp and Scratch are not affiliated with this project.
-
-## Testing collaboration after a change
-
-1. Open the same project in two browsers.
-2. User A stays on the Costumes or Sounds tab.
-3. User B edits blocks, adds and deletes costumes, and switches costumes on the same sprite.
-4. User A should keep the same costume selected, see no error, and see B's blocks on returning to Code.
-
-## Accounts, schools and classes
-
-- **Personal**: the default. Joins one class with a class code and then counts as a student. Only the teacher or school administrator can release them.
-- **Teacher**: creates any number of classes and can join one school with its invite code.
-- **School administrator**: sees its teachers, their classes and students, and can release students or remove teachers.
-
-Open `/school.html` after logging in. School accounts are not verified yet; anyone can register one. Run tests with `node --test school-api.test.js`.
+The Scratch editor is [TurboWarp](https://github.com/TurboWarp) (GPL-3.0). The Arduino editor uses [Blockly](https://github.com/google/blockly) (Apache-2.0), [avr8js](https://github.com/wokwi/avr8js) (MIT) and [esptool-js](https://github.com/espressif/esptool-js) (Apache-2.0). This project is not affiliated with TurboWarp, the Scratch Foundation or Arduino.

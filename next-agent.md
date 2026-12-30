@@ -1,40 +1,43 @@
-# Handoff for the next agent
+# Notes for whoever works on this next
 
-## Current implementation
+## Map
 
-- Node.js + Vite, official Scratch GUI and VM, with English UI.
-- The project editor mounts the official Scratch GUI as the main workspace, including its native stage, sprite list, code/costume/sound tabs, toolbox, and run controls. Only collaboration controls and chat are custom; do not reintroduce a substitute stage or visible Blockly mock editor.
-- Separate accounts (scrypt password hashes and HttpOnly session cookies), project membership/invites, and access checks on APIs and WebSocket connections.
-- Accounts, membership/invites, chat, and peer-to-peer voice signaling are implemented.
-- The dashboard lists multiple workspaces and an invitation inbox. Invitations are addressed to registered usernames, can grant editor/viewer roles, and are accepted/declined by the invitee. Owners can change member roles and remove members.
-- Owner/editor/viewer permissions are enforced in project mutation HTTP routes and workspace-edit/lock WebSocket handlers. Viewer Blockly workspace is read-only; chat and project download remain available.
-- Imported `.sb3` archives are retained as the baseline/media source in `DATA_DIR`; upload validation bounds archive size, expanded size, file count, and paths. Full `.sb3` import/export remains supported.
-- Workspace block operations (create/delete/change/move, variables, and block comments) are sent over WebSocket and applied in sequence order. Drag positions stream live and a server-side target/stack lock prevents simultaneous drags of the same stack.
-- Project `project.json` checkpoints are saved separately about every five seconds. Accepted operations are buffered to a separate JSONL journal and flushed every five seconds; checkpoints prune only journal operations they include. Both checkpoint and journal recover on server restart.
-- Pterodactyl Node.js egg and Cloudflare Tunnel setup are documented in [`deploy.md`](./deploy.md); the existing generic Node.js egg is sufficient.
+| Where | What |
+|---|---|
+| `server.js` | Puts the parts together: HTTP, live connections, start and stop |
+| `server/storage.js` | Files on disk: journal, versions, assets, moving version 1 data |
+| `server/projects.js` | Rooms in memory: loading, recording edits, saving, replacing, restoring |
+| `server/saving.js` | When a project becomes a new version |
+| `server/live.js` | WebSocket: members, chat, voice signals, passing edits on |
+| `server/scratch-rooms.js`, `server/arduino-rooms.js` | Checks for the messages of each kind of workspace |
+| `server/project-api.js`, `accounts.js`, `school-routes.js`, `arduino-routes.js` | HTTP routes |
+| `server/arduino-compiler.js` | Queue, sandbox and results of `arduino-cli` |
+| `server/arduino-packages.js`, `library-reader.js` | Library search and installation; turning C++ headers into blocks |
+| `shared/` | Used by server and browser: boards, the rules for Scratch edits |
+| `src/scratch/` | The TurboWarp frame, live edits, sprites, variables |
+| `src/arduino/` | Block definitions, C++ generator, sync, simulator, upload |
+| `tw/` | A build of the TurboWarp editor. Not changed by hand |
 
-## Important product limitations
+## Rules that keep it working
 
-Collaboration covers workspace block operations, not the whole Scratch editor state. Different blocks can be edited simultaneously and their operations are ordered by the server, but there is no OT/CRDT merge for same-block/field edits; those races can be order-dependent. Edits for non-selected sprites update their VM block data without forcing a target switch. Sprite add/delete/reorder is not synchronized live; adding or deleting sprites is rejected by draft validation. Costume, sound, stage, and project-setting changes are not live operations and may be overwritten by another draft checkpoint. Rejected edits pause autosave and require downloading the local project before reloading. TURN is also not configured; voice may fail on restrictive networks.
+- **Block ids must be the same for everyone.** `vm.toJSON()` shortens ids unless `allowOptimization: false` is passed, and saved projects leave out the ids of default values. Always use `readProject()` and `readSprite()` from `src/scratch/project.js`.
+- **Sprite changes** carry only the fields that changed (`src/scratch/target-sync.js`). What someone changed and has not sent yet is kept when another change arrives, because it gets a later number. Costumes and sounds are sent with the list they were based on, and the server puts both lists together (`mergeLists`). Everyone knows a sprite by the name in the last numbered change, not by the name on the screen.
+- **`shared/scratch-model.js` must never depend on time, chance or the order of keys.** Server and browsers run it separately and have to get the same result. An edit that no longer fits does nothing.
+- An edit is confirmed only after it is in the journal. A version counts only once `project.json` lists it.
+- Arduino blocks are merged by Blockly in the browser, so for those the server asks a browser for the finished program (`project:save-please`).
+- Default values in Arduino blocks have a different id in every browser. `src/arduino/sync.js` addresses them by parent and input.
+- Scratch's comment events do not survive `toJson()` and `fromJson()`. `applyEdit()` in `src/scratch/session.js` fills in what is missing.
+- Everything a user sends to the compiler goes through `server/sketch-check.js`. The compiler runs in `bwrap` with the data folder hidden.
 
-The official GUI package is AGPL-3.0-only. The installed dependency tree has unresolved npm audit findings including a critical `hull.js` advisory; resolve and retest this before claiming the deployment is hardened.
+## Known limits
 
-## Verification completed
+- The order of sprites in the list and in front of each other is not shared live.
+- Variables shown on the stage appear for others after they open the project again.
+- Voice has no TURN server.
+- The simulator behaves like an Uno. Other boards can only be compiled and uploaded.
 
-- Confirm Node 22.12+ builds and runs the official GUI bundle; Node 18 is unsupported by the installed GUI dependency tree.
-- Verify the GUI's end-to-end remote Blockly event application in two real browser sessions, especially edits applied to non-selected targets and reconnect during drag.
-- Headless Scratch Blocks round-trips passed for generated `.sb3` files, block stacks, and inline numeric/text shadow inputs.
-- Two-client API/WebSocket integration passed for multiple workspaces, username inbox invitations, role management and access revocation, viewer write denial, live chat, sequenced disjoint edits, `.sb3` upload/download, same-stack lock denial, drag relay, five-second journal flush, checkpointing, and recovery after restart.
-- Production build and JavaScript syntax checks pass. The build still reports upstream `eval` and large-chunk warnings from the official Scratch GUI dependency.
-- The visible editor layout was changed to give the official Scratch GUI the primary canvas; a real-browser visual check is still outstanding.
+## After changing something
 
-## Useful follow-up work
+Run `npm test`. For live editing, also open one project in two browsers, edit the same stack in both, and check that both show the same result. After changing `shared/boards.js` or a block, compile every block: `test/samples.js` makes a program for each of them.
 
-1. Add automated tests to the repository for the manual auth, lock, malformed ZIP, `.sb3` round-trip, and reconnect scenarios.
-2. Test the full browser drag-lock behavior with two real browser clients (especially disconnect during drag and simultaneous lock attempts).
-3. Implement OT/CRDT or explicit conflict handling for simultaneous edits to the same blocks and fields.
-4. Add live operations and persistence for costumes, sounds, stage/project settings, and other non-workspace Scratch changes.
-5. Resolve all audit advisories in the official GUI dependency tree without breaking Scratch compatibility.
-6. Configure a separately hosted TURN service for voice reliability on restrictive networks.
-
-Keep persistent backups of `DATA_DIR`. Do not remove the membership checks on the HTTP routes or WebSocket upgrade.
+`node scripts/update-boards.mjs <folder>` rebuilds the list of boards from clones of the Arduino cores.

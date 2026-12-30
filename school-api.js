@@ -112,7 +112,7 @@ export function handleSchool({ accounts, user, method, path, body, store }) {
       const account = { id: randomUUID(), username, displayName: displayName || username, type: student || body.kind === 'personal' ? 'personal' : 'teacher',
         managedBy, createdAt: Date.now(), ...(!student && body.kind !== 'personal' && { schoolId: user.id }) };
       const password = `rs${randomBytes(9).toString('base64url')}`;
-      (store.newPassword || store.setPassword)(account, password);
+      store.setPassword(account, password);
       users[account.id] = account;
       if (student) room.studentIds.push(account.id);
       return { username, password };
@@ -150,7 +150,7 @@ export function handleSchool({ accounts, user, method, path, body, store }) {
     if (!task || classOf(user.id)?.id !== task.classId) return fail(403, 'Not allowed.');
     const result = store.submit(String(body.projectId), `${task.id}-${user.id}`);
     if (result.error) return fail(400, result.error);
-    task.submissions[user.id] = { project: result.name, at: Date.now() };
+    task.submissions[user.id] = { project: result.name, ...(result.kind && { kind: result.kind }), at: Date.now() };
   } else if (['release', 'classes/update', 'classes/delete', 'assignments'].includes(route)) {
     if (!manages(room)) return fail(403, 'Not allowed.');
     if (route === 'release') {
