@@ -1,0 +1,1 @@
+"use strict";(Array.isArray(self.webpackChunkscratch_gui)?self.webpackChunkscratch_gui:self.webpackChunkscratch_gui=[]).push([[2101],{37820(s,c,r){async function e({addon:s}){s.tab.traps.vm.setCompilerOptions({enabled:!1})}r.r(c),r.d(c,{resources:()=>a}),r.dn(e);const a={"userscript.js":e}}}]);
