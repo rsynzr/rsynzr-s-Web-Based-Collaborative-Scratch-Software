@@ -1,8 +1,10 @@
 // Everything under /api/arduino: compiling, libraries and board packages. Also the libraries of one project.
+import { createReadStream } from 'node:fs';
+import { DATA_LIMITS } from '../shared/data-files.js';
 import { fail, MB, readBytes, readJson, sendJson } from './http.js';
 import { canEdit, roleOf } from './projects.js';
 
-export function createArduinoRoutes({ accounts, projects, compiler, packages, broadcast }) {
+export function createArduinoRoutes({ accounts, projects, compiler, packages, dataFiles, broadcast }) {
   function roomFor(id, user, toEdit = false) {
     const room = /^[a-f0-9]{24}$/.test(id || '') && projects.load(id);
     if (!room || room.kind !== 'arduino' || !roleOf(room, user.id)) fail(404, 'Project not found.');
@@ -24,15 +26,58 @@ export function createArduinoRoutes({ accounts, projects, compiler, packages, br
     for (const item of old) await packages.removeOwn(room, item.own);
   }
 
+  async function changed(room, user) {
+    await projects.save(room);
+    broadcast(room.id, { type: 'arduino:files', username: user.username });
+  }
+  /** For changes to the files of a project. */
+  function filesRoom(request, url, user) {
+    accounts.limit(request, `files:${user.id}`, 300, 'You are changing files very often. Wait a minute and try again.');
+    return roomFor(url.searchParams.get('project'), user, true);
+  }
+
   const routes = {
+    'GET files': ({ response, url, user }) => sendJson(response, 200, dataFiles.show(roomFor(url.searchParams.get('project'), user))),
+    'GET file'({ response, url, user }) {
+      const path = dataFiles.path(roomFor(url.searchParams.get('project'), user), url.searchParams.get('path'));
+      // Always a download, so that an uploaded page never runs on this website.
+      response.writeHead(200, { 'content-type': 'application/octet-stream', 'content-disposition': 'attachment', 'cache-control': 'no-store' });
+      createReadStream(path).on('error', () => response.destroy()).pipe(response);
+    },
+    async 'PUT files'({ request, response, url, user }) {
+      const room = filesRoom(request, url, user);
+      await dataFiles.write(room, url.searchParams.get('path'), await readBytes(request, DATA_LIMITS.fileBytes));
+      await changed(room, user);
+      sendJson(response, 200, dataFiles.show(room));
+    },
+    async 'DELETE files'({ request, response, url, user }) {
+      const room = filesRoom(request, url, user);
+      dataFiles.remove(room, url.searchParams.get('path'));
+      await changed(room, user);
+      sendJson(response, 200, dataFiles.show(room));
+    },
+    async 'POST files'({ request, response, url, user }) {
+      const room = filesRoom(request, url, user);
+      const body = await readJson(request);
+      if (body.filesystem !== undefined) dataFiles.setType(room, body.filesystem);
+      else dataFiles.rename(room, body.from, body.to);
+      await changed(room, user);
+      sendJson(response, 200, dataFiles.show(room));
+    },
     'GET status': ({ response, user }) => sendJson(response, 200, { ...compiler.status(), canInstallLibraries: packages.status().canAdd || accounts.isAdmin(user), admin: accounts.isAdmin(user) }),
     async 'POST compile'({ request, response, user }) {
       accounts.limit(request, `compile:${user.id}`, 20, 'You are compiling very often. Wait a minute and try again.');
       const body = await readJson(request);
       const room = roomFor(body.projectId, user);
-      const result = compiler.submit({ userId: user.id, projectId: room.id, board: body.board, code: body.code, ...packages.forCompile(room) });
+      const result = compiler.submit({ userId: user.id, projectId: room.id, board: body.board, options: body.options, code: body.code, ...packages.forCompile(room), data: dataFiles.forCompile(room) });
       if (result.error) fail(result.status, result.error);
       sendJson(response, 202, result.job);
+    },
+    async 'GET options'({ request, response, url, user }) {
+      accounts.limit(request, `options:${user.id}`, 60, 'You are asking very often. Wait a minute and try again.');
+      const result = await compiler.boardOptions(url.searchParams.get('board') || '');
+      if (result.error) fail(result.status, result.error);
+      sendJson(response, 200, result);
     },
     'GET jobs': ({ response, user, item }) => sendJson(response, 200, compiler.job(item, user.id) || fail(404, 'This compile job no longer exists. Compile again.')),
     async 'POST setup'({ response, user }) { admin(user); compiler.install(); sendJson(response, 202, { ok: true }); },

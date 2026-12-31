@@ -26,6 +26,8 @@ const PATHS = {
   history: 'M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5M12 8v4.5l3 2',
   book: 'M4 5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2zM4 21a2 2 0 0 1 2-2',
   panel: 'M4 4h16v16H4zM14 4v16',
+  sliders: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6h4V4zM6 14v6h4v-6z',
+  folder: 'M3 6h6l2 2h10v11H3z',
   warning: 'M12 4l9 16H3zM12 10v4M12 17h.01',
   sound: 'M5 9v6h4l5 4V5L9 9zM17 9a4 4 0 0 1 0 6',
   mute: 'M5 9v6h4l5 4V5L9 9zM17 10l4 4M21 10l-4 4'

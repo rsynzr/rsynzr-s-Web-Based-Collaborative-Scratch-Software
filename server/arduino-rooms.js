@@ -1,4 +1,5 @@
 // Live editing for Arduino workspaces. The server puts block changes in one order; every browser applies them in that order.
+import { cleanOptions } from '../shared/board-options.js';
 import { isBoard } from '../shared/boards.js';
 
 const EVENT_TYPES = new Set([
@@ -9,6 +10,13 @@ const MAX_STATE_BYTES = 1_000_000;
 const MAX_OP_BYTES = 400_000;
 const MAX_LOG_BYTES = 4_000_000;
 const isObject = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+
+/** Settings are remembered for each board, so going back to a board brings them back. */
+export function keepOptions(all, board, options) {
+  const { [board]: old, ...others } = all || {};
+  const clean = cleanOptions(options);
+  return Object.fromEntries([...Object.entries(others).slice(-19), ...(Object.keys(clean).length ? [[board, clean]] : [])]);
+}
 
 /** The saved blocks of a project, or null when the value cannot be one. */
 export function cleanState(value) {
@@ -27,7 +35,7 @@ export function cleanPreview(value) {
 }
 
 export const documentFor = (room) => ({
-  board: room.board, libraries: room.libraries || [], revision: room.revision, fresh: Boolean(room.fresh), state: room.project || {}, sequence: room.sequence, baseSequence: room.savedSequence,
+  board: room.board, boardOptions: room.boardOptions || {}, libraries: room.libraries || [], revision: room.revision, fresh: Boolean(room.fresh), state: room.project || {}, sequence: room.sequence, baseSequence: room.savedSequence,
   ops: room.edits, acceptedIds: [...room.accepted.keys()].slice(-1000)
 });
 
@@ -58,6 +66,13 @@ export function handleArduinoMessage({ message, client, room, canEdit, reply, br
     room.board = message.board;
     saveSettings();
     broadcast({ type: 'arduino:board', board: room.board, username: client.user.username });
+    return;
+  }
+  if (message.type === 'arduino:board-options') {
+    if (!isBoard(message.board)) return;
+    room.boardOptions = keepOptions(room.boardOptions, message.board, message.options);
+    saveSettings();
+    broadcast({ type: 'arduino:board-options', board: message.board, options: room.boardOptions[message.board] || {}, username: client.user.username });
     return;
   }
   if (message.type !== 'arduino:op' || typeof message.id !== 'string' || !/^[a-f0-9-]{36}$/.test(message.id)) return;

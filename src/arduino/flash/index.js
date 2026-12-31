@@ -13,7 +13,7 @@ async function withLink(port, baud, action) {
   try { return await action(link); } finally { await link.close(); }
 }
 
-async function flashEsp(port, image, { bauds, address }, progress) {
+async function flashEsp(port, images, { bauds, eraseAll = false }, progress) {
   const { ESPLoader, Transport } = await import('esptool-js');
   const transport = new Transport(port, false);
   const terminal = { clean() {}, write() {}, writeLine() {} };
@@ -22,8 +22,8 @@ async function flashEsp(port, image, { bauds, address }, progress) {
     progress(0, 'Connecting');
     await loader.main();
     await loader.writeFlash({
-      fileArray: [{ data: image, address }], flashMode: 'keep', flashFreq: 'keep', flashSize: 'keep', eraseAll: false, compress: true,
-      reportProgress: (_, written, total) => progress(written / total, 'Uploading')
+      fileArray: images, flashMode: 'keep', flashFreq: 'keep', flashSize: 'keep', eraseAll, compress: true,
+      reportProgress: (index, written, total) => progress(written / total, index ? 'Uploading the files' : 'Uploading')
     });
     await loader.after('hard_reset');
   } catch (error) {
@@ -37,9 +37,12 @@ async function flashEsp(port, image, { bauds, address }, progress) {
 /**
  * @param {{port: SerialPort, upload: object, file: {data: string}, progress: (part: number, step: string) => void, choosePort: () => Promise<SerialPort>}} job
  */
-export async function flash({ port, upload, file, progress, choosePort }) {
+export async function flash({ port, upload, file, data, progress, choosePort }) {
   const bytes = bytesOf(file.data);
-  if (upload.protocol === 'esptool') return flashEsp(port, bytes, upload, progress);
+  if (upload.protocol === 'esptool') {
+    const images = [{ data: bytes, address: upload.address }, ...(data ? [{ data: bytesOf(data.data), address: data.address }] : [])];
+    return flashEsp(port, images, upload, progress);
+  }
   const image = parseHex(new TextDecoder().decode(bytes));
   const options = { pageSize: upload.pageSize, progress };
   if (upload.protocol === 'avr109') {

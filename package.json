@@ -8,7 +8,7 @@
     "build": "vite build",
     "postinstall": "npm run build",
     "start": "NODE_ENV=production node server.js",
-    "test": "node --test school-api.test.js test/scratch-model.test.mjs test/server.test.mjs test/cluster.test.mjs && node test/bundle.mjs test/libraries.test.mjs test/arduino-sync.test.mjs test/arduino-machine.test.mjs",
+    "test": "node --test school-api.test.js test/scratch-model.test.mjs test/server.test.mjs test/cluster.test.mjs test/board-options.test.mjs test/data-files.test.mjs test/todos.test.mjs && node test/bundle.mjs test/libraries.test.mjs test/arduino-sync.test.mjs test/arduino-machine.test.mjs",
     "arduino:setup": "node scripts/setup-arduino.mjs",
     "secret": "node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\"",
     "takeover": "node scripts/takeover.mjs"

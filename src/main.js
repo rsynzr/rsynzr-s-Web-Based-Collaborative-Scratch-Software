@@ -3,6 +3,7 @@ import './style.css';
 import { api } from './lib/api.js';
 import { drawStack } from './lib/block-art.js';
 import { createCollab } from './lib/collab.js';
+import { createTodos } from './lib/todos.js';
 import { arrive, forgetFailover, watchServers } from './lib/failover.js';
 import { ago, ask, askText, avatar, el, fillIcons, icon, showMenu, toast } from './lib/ui.js';
 import { openVersions } from './lib/versions.js';
@@ -231,9 +232,15 @@ async function openWorkspace(roomId, invite) {
     document.querySelectorAll('.owner-only').forEach((node) => { node.hidden = role !== 'owner'; });
   };
 
+  const todos = createTodos({ roomId, viewing: () => role === 'viewer', changed: (left) => {
+    $('#todo-badge').textContent = left;
+    $('#todo-badge').hidden = !left;
+  } });
+  $('#todo-button').addEventListener('click', () => todos.open());
   const collab = createCollab({
     roomId, user, setStatus,
     onOpen(message) {
+      todos.load().catch((error) => console.warn('To-do list:', error.message));
       renamed(message.projectName);
       if (message.role && message.role !== role) { role = message.role; showRole(); session.roleChanged(); }
       session.opened(message);
@@ -246,6 +253,7 @@ async function openWorkspace(roomId, invite) {
     },
     onMessage(message) {
       if (message.type === 'project:renamed') renamed(message.name);
+      else if (message.type === 'project:todos') todos.set(message.todos);
       else if (message.type === 'project:permissions-updated') {
         if (message.userId === user.id && message.role !== role) {
           role = message.role;

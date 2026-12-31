@@ -1,0 +1,21 @@
+!!! BERBAHAYA - BACA SEMUA SEBELUM MENJALANKAN APA PUN !!!
+
+1. Flash Encryption membakar eFuse di dalam chip. PERMANEN, tidak bisa dibatalkan.
+2. EKSPERIMENTAL. Bootloader bawaan Arduino tidak di-build untuk flash encryption, sedangkan dokumentasi Espressif
+   mensyaratkannya. Board bisa boot loop. Coba dulu di board cadangan yang boleh rusak.
+3. Jangan cabut USB atau listrik selama proses. Putus di tengah bisa merusak board.
+4. Selama enkripsi aktif, upload dari browser dan Arduino IDE tidak bisa dipakai. Upload lewat script ini.
+5. File kunci (folder "keys") jangan hilang dan jangan dibagikan. Pakai folder kit yang sama atau salin folder keys.
+6. Bukan keamanan tingkat produksi: JTAG tetap terbuka, secure boot tidak aktif.
+7. File di LittleFS/SPIFFS dan data NVS TIDAK ikut terenkripsi.
+8. Hanya ESP32 klasik.
+
+Cara pakai (Python 3):
+  pip install "esptool>=4.8,<5"
+  python encrypt_flash.py cek --port PORT          (aman, hanya membaca)
+  python encrypt_flash.py aktifkan --port PORT     (pertama kali)
+  python encrypt_flash.py upload --port PORT       (upload berikutnya)
+
+Kalau board tidak mau menyala setelah "aktifkan":
+  python encrypt_flash.py matikan --port PORT
+  lalu upload biasa dari browser. eFuse yang sudah terbakar (kunci dan pembatas mode download) tetap ada.

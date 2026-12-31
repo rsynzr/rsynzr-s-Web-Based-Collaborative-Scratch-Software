@@ -1,9 +1,11 @@
 // The Arduino side of a workspace: block editor, live sync, C++ view, compiling, uploading and the simulator.
-import { strFromU8, unzipSync } from 'fflate';
+import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
+import { DANGER, uploadWith, withOptions } from '../../shared/board-options.js';
 import { DEFAULT_BOARD, getBoard } from '../../shared/boards.js';
 import { api } from '../lib/api.js';
 import { ask, el, fileName, icon, personColour, save as saveFile, toast } from '../lib/ui.js';
 import { boardName, chooseBoard, isInstalled, offerCompiler, offerInstall, serverStatus } from './board-picker.js';
+import { chooseSettings } from './board-settings.js';
 import { fitPins, pinFields } from './define.js';
 import { createEditor, previewOf } from './editor.js';
 import { codeLines } from './highlight.js';
@@ -11,6 +13,9 @@ import { generate } from './program.js';
 import { createDashboard } from './dashboard-tab.js';
 import { createMonitor, createSerialPort, serialSupported } from './serial.js';
 import { createSimulatorView } from './simulator/view.js';
+import { createFiles } from './files.js';
+import kitScript from './encrypt-kit/encrypt_flash.py?raw';
+import kitReadme from './encrypt-kit/BACA-DULU.txt?raw';
 import { createLibraries } from './libraries.js';
 import { WorkspaceSync, digest } from './sync.js';
 
@@ -20,6 +25,9 @@ const pageSet = (key, value) => { try { localStorage.setItem(key, value); } catc
 
 export function createArduinoSession({ roomId, user, root, collab, role, setStatus, projectName, renamed }) {
   let board = DEFAULT_BOARD;
+  let boardOptions = {}; // board id -> the settings that differ from the defaults
+  const settingsNow = () => boardOptions[board] || {};
+  const encrypting = () => settingsNow().FlashEncryption === 'on' && getBoard(board).chip === 'ESP32';
   let sync = null;
   let editor = null;
   let program = { code: '', parts: [], warnings: [], lines: new Map(), ranges: new Map() };
@@ -46,6 +54,17 @@ export function createArduinoSession({ roomId, user, root, collab, role, setStat
       editor.Blockly.Events.setGroup(group);
     }
   } });
+  const settingsButton = el('button', { type: 'button', class: 'button quiet square', title: 'Board settings', 'aria-label': 'Board settings', onclick: async () => {
+    if (!isInstalled(board)) { await offerInstall(board); showBoard(); if (!isInstalled(board)) return; }
+    if (await offerCompiler()) return;
+    const target = board;
+    const options = await chooseSettings(target, settingsNow());
+    if (!options) return;
+    if (options.FlashEncryption === 'on' && boardOptions[target]?.FlashEncryption !== 'on' && !(await ask({ title: 'Aktifkan mode enkripsi?', text: DANGER, action: 'Saya paham, aktifkan', cancel: 'Batal', danger: true }))) return;
+    boardOptions[target] = options;
+    showBoard();
+    if (!collab.send({ type: 'arduino:board-options', board: target, options })) toast('You are offline. The board settings are not shared yet.', 'bad');
+  } }, icon('sliders', 16));
   const checkButton = el('button', { type: 'button', class: 'button', title: 'Compile without uploading', onclick: () => void check() }, icon('check', 16), el('span', { text: 'Check' }));
   const uploadButton = el('button', { type: 'button', class: 'button primary', onclick: () => void upload() }, icon('upload', 16), el('span', { text: 'Upload to board' }));
   const canvas = el('div', { class: 'blocks' });
@@ -62,6 +81,7 @@ export function createArduinoSession({ roomId, user, root, collab, role, setStat
     stopped: () => monitor.simulatorStopped()
   });
   const libraries = createLibraries({ roomId, viewing, changed: (list) => editor.setLibraries(list) });
+  const files = createFiles({ roomId, viewing });
   const monitor = createMonitor({ serial, simulatorSend: (text) => simulator.send(text) });
   const code = el('pre', { class: 'code', tabIndex: 0, 'aria-label': 'C++ made from your blocks' });
   const codePanel = el('div', { class: 'code-panel' }, el('div', { class: 'panel-bar' },
@@ -78,7 +98,7 @@ export function createArduinoSession({ roomId, user, root, collab, role, setStat
     sideButton.setAttribute('aria-pressed', String(!side.hidden));
   } }, icon('panel'));
   root.replaceChildren(el('div', { class: 'bench' },
-    el('div', { class: 'toolbar' }, el('label', { class: 'search' }, icon('search', 16), search), undo, redo, el('button', { type: 'button', class: 'button quiet', title: 'Add a library from the internet', onclick: () => void libraries.open() }, icon('book', 16), el('span', { text: 'Libraries' })), el('span', { class: 'grow' }), boardButton, checkButton, uploadButton, sideButton),
+    el('div', { class: 'toolbar' }, el('label', { class: 'search' }, icon('search', 16), search), undo, redo, el('button', { type: 'button', class: 'button quiet', title: 'Add a library from the internet', onclick: () => void libraries.open() }, icon('book', 16), el('span', { text: 'Libraries' })), el('button', { type: 'button', class: 'button quiet', title: 'Files that go onto the board with the program', onclick: () => void files.open() }, icon('folder', 16), el('span', { text: 'Files' })), el('span', { class: 'grow' }), boardButton, settingsButton, checkButton, uploadButton, sideButton),
     el('div', { class: 'arduino-main' }, el('div', { class: 'blocks-area' }, canvas, report), side)));
 
   function show(id) {
@@ -187,7 +207,7 @@ export function createArduinoSession({ roomId, user, root, collab, role, setStat
     setBusy(true);
     showReport('working', 'Compiling…');
     try {
-      let job = await api('/api/arduino/compile', { body: { projectId: roomId, board, code: source } });
+      let job = await api('/api/arduino/compile', { body: { projectId: roomId, board, options: settingsNow(), code: source } });
       while (job.state !== 'done') {
         showReport('working', job.state === 'waiting' && job.position > 0 ? `Waiting for the compiler, ${job.position} ahead of you…` : 'Compiling…');
         await wait(600);
@@ -221,6 +241,8 @@ export function createArduinoSession({ roomId, user, root, collab, role, setStat
   const TROUBLE = ['Is the USB cable a data cable, and is it plugged in?', 'Is the right board chosen in the list above?', 'Close other programs that use the board, such as the Arduino IDE.', 'Unplug anything connected to pins 0 and 1 while uploading.'];
 
   async function upload() {
+    // A browser cannot burn eFuses, and a normal upload would not start on an encrypted board.
+    if (encrypting()) { await encryptionKit(); return; }
     const { upload: way } = getBoard(board);
     const name = boardName(board);
     if (['uf2', 'file'].includes(way.protocol)) { await uploadFile(); return; }
@@ -247,14 +269,14 @@ export function createArduinoSession({ roomId, user, root, collab, role, setStat
     try {
       const { flash } = await import('./flash/index.js');
       await flash({
-        port, upload: way, file: result.files[0],
+        port, upload: uploadWith(way, settingsNow()), file: result.files[0], data: result.files[1],
         progress: (part, step) => { bar.value = part; title.textContent = `${step}… ${part ? `${Math.round(part * 100)}%` : ''}`; },
         choosePort: async () => {
           await ask({ title: 'Choose the board once more', text: `${name} restarts under another name to receive a program. Press the button and pick it from the list again.`, action: 'Choose board', cancel: null });
           return navigator.serial.requestPort();
         }
       });
-      showReport('good', `Uploaded to ${name}`, el('p', { class: 'report-note', text: 'Your program is running on the board.' }));
+      showReport('good', `Uploaded to ${name}`, el('p', { class: 'report-note', text: result.files[1] ? 'Your program is running on the board, and its files are stored there.' : 'Your program is running on the board.' }));
       if (way.protocol !== 'avr109' && /Serial\.begin/.test(program.code)) await wait(300).then(() => serial.start(monitor.baud())).catch(() => {});
     } catch (error) {
       console.error('Upload failed:', error);
@@ -266,21 +288,42 @@ export function createArduinoSession({ roomId, user, root, collab, role, setStat
     }
   }
 
-  async function uploadFile() {
+  async function encryptionKit() {
+    if (!(await ask({ title: 'BERBAHAYA: kit enkripsi', text: DANGER, action: 'Download kit', cancel: 'Batal', danger: true }))) return;
     const result = await compile();
     if (!result?.ok) return;
+    const bytes = (file) => Uint8Array.from(atob(file.data), (char) => char.charCodeAt(0));
+    const [firmware, image] = result.files;
+    const kit = {
+      'firmware.merged.bin': bytes(firmware), 'encrypt_flash.py': strToU8(kitScript), 'BACA-DULU.txt': strToU8(kitReadme), 'sketch.ino': strToU8(program.code),
+      'manifest.json': strToU8(JSON.stringify({ chip: 'esp32', ...(image && { files: { name: image.name, address: image.address } }) })), ...(image && { [image.name]: bytes(image) })
+    };
+    saveFile(fileName(`${projectName()} enkripsi`, 'zip'), zipSync(kit), 'application/zip');
+    showReport('bad', 'BERBAHAYA: baca BACA-DULU.txt sebelum menjalankan kit', el('p', { class: 'report-note', text: DANGER }));
+  }
+
+  async function uploadFile() {
+    if (encrypting()) { await encryptionKit(); return; }
+    const result = await compile();
+    if (!result?.ok) return;
+    // With files in the project, everything travels in one zip.
+    if ((await files.list()).files.length) {
+      await files.bundle({ result, name: fileName(projectName(), 'zip'), code: program.code });
+      showReport('good', 'Program and files downloaded', el('p', { class: 'report-note', text: result.files[1] ? 'Flash flash-all.bin at address 0x0. FLASH.txt in the zip shows the command.' : 'The files are in the data folder. No image was made for them, either because this board has no supported file system or because uploading files is switched off.' }));
+      return;
+    }
     const file = result.files[0];
     const extension = file.name.split('.').at(-1);
     saveFile(fileName(projectName(), extension), Uint8Array.from(atob(file.data), (char) => char.charCodeAt(0)));
     const { upload: way, fqbn } = getBoard(board);
     if (way.protocol === 'uf2') showReport('good', 'Program downloaded', el('p', { class: 'report-note', text: 'Hold the BOOTSEL (or BOOT) button while plugging in the board, then drag the file onto the drive that appears.' }));
-    else if (way.protocol === 'file') showReport('good', 'Program downloaded', el('p', { class: 'report-note', text: 'This board cannot be reached from a browser. With arduino-cli on your computer, upload the file like this:' }), el('pre', { text: `arduino-cli upload -p PORT --fqbn ${fqbn} --input-file ${fileName(projectName(), extension)}` }), el('p', { class: 'report-note', text: 'Or download the C++ code from the menu and open it in the Arduino IDE.' }));
+    else if (way.protocol === 'file') showReport('good', 'Program downloaded', el('p', { class: 'report-note', text: 'This board cannot be reached from a browser. With arduino-cli on your computer, upload the file like this:' }), el('pre', { text: `arduino-cli upload -p PORT --fqbn ${withOptions(fqbn, settingsNow())} --input-file ${fileName(projectName(), extension)}` }), el('p', { class: 'report-note', text: 'Or download the C++ code from the menu and open it in the Arduino IDE.' }));
   }
 
   function showBoard() {
     const { upload: way } = getBoard(board);
     boardButton.replaceChildren(icon('chip', 16), el('span', { text: boardName(board) + (isInstalled(board) ? '' : ' (not installed)') }));
-    uploadButton.lastChild.textContent = ['uf2', 'file'].includes(way.protocol) ? 'Get the program' : 'Upload to board';
+    uploadButton.lastChild.textContent = encrypting() ? 'Kit enkripsi (BERBAHAYA)' : ['uf2', 'file'].includes(way.protocol) ? 'Get the program' : 'Upload to board';
   }
 
   async function askServer() {
@@ -332,6 +375,7 @@ export function createArduinoSession({ roomId, user, root, collab, role, setStat
   // ---- messages from the server -------------------------------------------------------------
   function open(document) {
     board = getBoard(document.board) ? document.board : DEFAULT_BOARD;
+    boardOptions = document.boardOptions || {};
     editor.workspace.boardId = board;
     editor.showBoard();
     showBoard();
@@ -371,6 +415,12 @@ export function createArduinoSession({ roomId, user, root, collab, role, setStat
       setBoard(message.board);
       toast(`@${message.username} changed the board to ${boardName(board)}.`);
     },
+    'arduino:board-options'(message) {
+      boardOptions[message.board] = message.options;
+      showBoard();
+      if (message.username !== user.username) toast(`@${message.username} changed the settings of ${boardName(message.board)}.`);
+    },
+    'arduino:files'() { files.changed(); },
     'arduino:rejected'(message) {
       toast(message.message, 'bad');
       sync.pending = [];
@@ -405,7 +455,7 @@ export function createArduinoSession({ roomId, user, root, collab, role, setStat
     });
     for (const button of [undo, redo]) button.hidden = viewing();
     search.parentElement.hidden = viewing();
-    boardButton.disabled = viewing();
+    boardButton.disabled = settingsButton.disabled = viewing();
   }
 
   return {
@@ -424,27 +474,35 @@ export function createArduinoSession({ roomId, user, root, collab, role, setStat
     message(message) { handlers[message.type]?.(message); },
     roleChanged() { build(); updateStatus(); },
     async importFile(file) {
-      if (file.size > 5 * 1024 * 1024) throw new Error('This file is too large to be an Arduino project.');
+      if (file.size > 20 * 1024 * 1024) throw new Error('This file is too large to be an Arduino project.');
       let text;
+      let attached = [];
       if (/\.zip$/i.test(file.name)) {
-        const files = unzipSync(new Uint8Array(await file.arrayBuffer()), { filter: (entry) => entry.name === 'blocks.json' && entry.originalSize < 2_000_000 });
+        const files = unzipSync(new Uint8Array(await file.arrayBuffer()), { filter: (entry) => (entry.name === 'blocks.json' && entry.originalSize < 2_000_000) || (/^data\/.*[^/]$/.test(entry.name) && entry.originalSize <= 4 * 1024 * 1024) });
+        attached = Object.entries(files).filter(([name]) => name.startsWith('data/'));
         if (!files['blocks.json']) throw new Error('This zip does not contain an Arduino project.');
         text = strFromU8(files['blocks.json']);
       } else text = await file.text();
       let data;
       try { data = JSON.parse(text); } catch { data = null; }
       if (data?.app !== 'rsynzr-arduino' || !data.state) throw new Error('This is not an Arduino project from this app.');
-      await api(`/api/projects/${roomId}/replace`, { body: { project: data.state, board: data.board, name: data.name } });
+      await api(`/api/projects/${roomId}/replace`, { body: { project: data.state, board: data.board, options: data.options, name: data.name } });
+      // Files in the zip are added to the project. A file of the same name is replaced.
+      for (const [name, bytes] of attached) await files.write(name.slice(5), bytes);
     },
     async download() {
-      const data = { app: 'rsynzr-arduino', version: 1, name: projectName(), board, state: sync.save().state };
-      saveFile(fileName(projectName(), 'arduino.json'), JSON.stringify(data, null, 1), 'application/json');
+      const data = { app: 'rsynzr-arduino', version: 1, name: projectName(), board, options: settingsNow(), state: sync.save().state };
+      const json = JSON.stringify(data, null, 1);
+      const extra = await files.contents();
+      if (!Object.keys(extra).length) { saveFile(fileName(projectName(), 'arduino.json'), json, 'application/json'); return; }
+      saveFile(fileName(projectName(), 'zip'), zipSync({ ...extra, 'blocks.json': strToU8(json), 'sketch.ino': strToU8(program.code) }), 'application/zip');
     },
     accept: '.json,.zip',
     menu: () => [
       { label: 'Download C++ (.ino)', icon: 'download', run: () => saveFile(fileName(projectName(), 'ino'), program.code, 'text/plain') },
-      { label: 'Download compiled program', icon: 'chip', run: () => void uploadFile() },
-      { label: 'Libraries', icon: 'book', run: () => void libraries.open() }
+      { label: 'Download compiled program', icon: 'chip', run: () => void uploadFile().catch((error) => toast(error.message, 'bad')) },
+      { label: 'Libraries', icon: 'book', run: () => void libraries.open() },
+      { label: 'Project files', icon: 'folder', run: () => void files.open() }
     ],
     saveVersion,
     get unsaved() { return !viewing() && Boolean(sync) && !sync.safe; },

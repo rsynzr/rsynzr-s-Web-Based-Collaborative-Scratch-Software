@@ -2,6 +2,7 @@
 // A project is only in memory while someone uses it. The index keeps what the list of workspaces needs.
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { DEFAULT_BOARD, getBoard, isBoard } from '../shared/boards.js';
+import { keepOptions } from './arduino-rooms.js';
 import { applyOperation } from '../shared/scratch-model.js';
 import { assetsOf } from '../shared/scratch-project.js';
 import { fail } from './http.js';
@@ -12,7 +13,7 @@ const IDLE = 10 * 60_000;
 const MAX_CONTENT = 40_000_000;
 // Everything else in a room is rebuilt when it is opened.
 const STORED = ['id', 'kind', 'name', 'ownerId', 'memberIds', 'memberRoles', 'invitations', 'inviteHash', 'inviteExpiresAt', 'createdAt', 'updatedAt', 'preview',
-  'board', 'libraries', 'fresh', 'revision', 'versions', 'movedFrom'];
+  'board', 'boardOptions', 'dataFiles', 'filesystem', 'todos', 'libraries', 'fresh', 'revision', 'versions', 'movedFrom'];
 const hashOf = (text) => createHash('sha256').update(text).digest('hex');
 
 export const cleanName = (value) => (typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 64) : '');
@@ -143,7 +144,7 @@ export function createProjects({ storage, nameOf, inUse, log = console }) {
   }
 
   /** Puts other content in place of the project. What was there stays in the history. */
-  async function replace(room, { data, edits = [], by, note, name, preview, board }) {
+  async function replace(room, { data, edits = [], by, note, name, preview, board, options }) {
     checkAssets(room, data);
     const revision = randomUUID();
     // Without newer edits the last version already holds everything.
@@ -152,7 +153,7 @@ export function createProjects({ storage, nameOf, inUse, log = console }) {
     if (!before && note && room.versions.length) room.versions.at(-1).note ||= note;
     const moved = edits.map((edit, i) => ({ ...edit, revision, sequence: i + 1 }));
     const after = await addVersion(room, { data }, { by: by.id, always: true });
-    Object.assign(room, { revision, renamed: new Map(), preview: room.kind === 'scratch' ? scratchPreview(data) : preview || room.preview, fresh: false, updatedAt: Date.now(), ...(name && { name }), ...(isBoard(board) && { board }) });
+    Object.assign(room, { revision, renamed: new Map(), preview: room.kind === 'scratch' ? scratchPreview(data) : preview || room.preview, fresh: false, updatedAt: Date.now(), ...(name && { name }), ...(isBoard(board) && { board }), ...(isBoard(board) && options && { boardOptions: keepOptions(room.boardOptions, board, options) }) });
     room.recent = [];
     fill(room, { data, edits: moved }, 0);
     await Promise.all([keepVersions(room, [before, after]), storage.compact(room.id, room.edits)]);
@@ -186,10 +187,11 @@ export function createProjects({ storage, nameOf, inUse, log = console }) {
     listFor: (userId) => [...index.values()].filter((room) => room.memberIds.includes(userId)).sort((a, b) => b.updatedAt - a.updatedAt).map((room) => projects.card(room, userId)),
 
     async duplicate(room, user) {
-      const { board, libraries, preview, versions, revision, savedSequence } = room;
+      const { board, boardOptions, dataFiles, filesystem, todos, libraries, preview, versions, revision, savedSequence } = room;
       const copy = await create(user, room.kind, `${room.name.slice(0, 56)} (copy)`, { board, preview, fresh: room.fresh });
+      await storage.copyFiles(room.id, copy.id);
       await storage.copy(room.id, copy.id, { files: versions.slice(-1).map(({ file }) => file), assets: [...new Set([...(versions.at(-1)?.assets || []), ...assetsIn(room, room.project)])] });
-      Object.assign(copy, { libraries, revision, savedSequence, versions: versions.slice(-1).map((version) => ({ ...version, by: user.id, note: undefined })) });
+      Object.assign(copy, { boardOptions, dataFiles, filesystem, todos, libraries, revision, savedSequence, versions: versions.slice(-1).map((version) => ({ ...version, by: user.id, note: undefined })) });
       await save(copy);
       rooms.delete(copy.id);
       return load(copy.id);

@@ -3,7 +3,9 @@ import { execFile, spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { accessSync, constants, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { delimiter, join, resolve } from 'node:path';
+import { cleanOptions, ENCRYPTION, readOptions, withOptions } from '../shared/board-options.js';
 import { BOARD_LIST, getBoard } from '../shared/boards.js';
+import { buildImage, combine, readProperties } from './fs-image.js';
 import { sketchProblem } from './sketch-check.js';
 
 const LOG_LIMIT = 60_000;
@@ -23,6 +25,7 @@ function withoutPadding(bytes) {
 }
 
 const HINTS = [
+  [/Invalid (FQBN|option|value)/i, 'A board setting is not available on this server. Open Board settings and reset them.'],
   [/No such file or directory/, 'A library is missing on the server.'],
   [/text section exceeds|sketch too big|will not fit in region|region .* overflowed|not enough memory|data section exceeds/i, 'The program is too big for this board. Remove some blocks or choose a bigger board.'],
   [/was not declared in this scope/, 'Check the spelling, or whether something is missing above it.'],
@@ -37,7 +40,7 @@ export function readErrors(log) {
     if (match && errors.length < 20) errors.push({ line: Number(match[1]), message: match[3].trim(), hint: HINTS.find(([test]) => test.test(match[3]))?.[1] });
   }
   if (!errors.length) {
-    const general = HINTS.slice(1, 2).find(([test]) => test.test(log));
+    const general = [HINTS[0], HINTS[2]].find(([test]) => test.test(log));
     if (general) errors.push({ message: general[1] });
   }
   return errors;
@@ -65,6 +68,7 @@ export function createCompiler({ dataDirectory, env = process.env, log = console
   const jobs = new Map();
   const queue = [];
   const cache = new Map();
+  const settings = new Map();
   const running = new Set();
   let cacheBytes = 0;
   let toolchain = null;
@@ -123,6 +127,7 @@ export function createCompiler({ dataDirectory, env = process.env, log = console
     const extra = (boards.boards || []).filter(({ name, fqbn }) => name && getBoard(fqbn)?.custom)
       .filter(({ fqbn }) => !CATALOG_CORES.has(coreOf(fqbn))).map(({ name, fqbn }) => ({ id: fqbn, name: String(name).slice(0, 80) }));
     if (!sandbox && !toolchain) log.warn('Arduino: compiling without a sandbox. Install bubblewrap on the server to isolate the compiler.');
+    settings.clear();
     toolchain = {
       cli, cores: (platforms.platforms || []).map((platform) => platform.id).filter(Boolean), extra, libraries, sandbox,
       // Another set of libraries can give another program, so old results are not reused after a change.
@@ -156,6 +161,15 @@ export function createCompiler({ dataDirectory, env = process.env, log = console
   function trimBuilds() {
     const folders = readdirSync(builds).map((name) => join(builds, name)).map((path) => ({ path, used: statSync(path).mtimeMs })).sort((a, b) => b.used - a.used);
     for (const { path } of folders.slice(BUILD_FOLDERS)) if (![...running].some((job) => job.folder === path)) rmSync(path, { recursive: true, force: true });
+  }
+
+  /** Adds the image of the project's files, and one image that holds the program and the files. */
+  async function addImage(job, board, files) {
+    const shown = await command(['compile', '--fqbn', job.fqbn, '--show-properties=expanded', join(job.folder, 'sketch')]);
+    const image = await buildImage({ family: board.family, type: job.data.type, files: job.data.files, folder: job.folder, properties: readProperties(shown.text || '') });
+    const all = combine(Buffer.from(files[0].data, 'base64'), image.bytes, image.address);
+    if (!all) throw new Error('The program reaches into the space for files. Choose another Partition Scheme.');
+    files.push({ name: image.name, data: image.bytes.toString('base64'), address: image.address }, { name: 'flash-all.bin', data: all.toString('base64'), combined: true });
   }
 
   function pump() {
@@ -193,7 +207,7 @@ export function createCompiler({ dataDirectory, env = process.env, log = console
     mkdirSync(output, { recursive: true });
     writeFileSync(join(sketch, 'sketch.ino'), job.code);
     utimesSync(job.folder, new Date(), new Date());
-    const compile = [toolchain.cli, ...baseArgs(), 'compile', '--fqbn', board.fqbn, '--build-path', join(job.folder, 'build'), '--output-dir', output, ...job.ownLibraries.flatMap((folder) => ['--library', folder]), sketch];
+    const compile = [toolchain.cli, ...baseArgs(), 'compile', '--fqbn', job.fqbn, '--build-path', join(job.folder, 'build'), '--output-dir', output, ...job.ownLibraries.flatMap((folder) => ['--library', folder]), sketch];
     const sandboxed = toolchain.sandbox ? ['bwrap', ...toolchain.sandbox, ...job.ownLibraries.flatMap((folder) => ['--ro-bind', folder, folder]), '--', ...compile] : compile;
     const limited = process.platform === 'win32' ? sandboxed
       : ['sh', '-c', `ulimit -v ${memoryMb * 1024} 2>/dev/null; ulimit -c 0; exec nice -n 10 "$@"`, 'sh', ...sandboxed];
@@ -218,8 +232,16 @@ export function createCompiler({ dataDirectory, env = process.env, log = console
         files.push({ name, data: (board.family === 'esp32' ? withoutPadding(bytes) : bytes).toString('base64') });
       }
     }
-    const ok = code === 0 && files.length > 0;
-    const errors = ok ? [] : readErrors(text);
+    let problem = '';
+    if (job.data && files.length && ['esp32', 'esp8266'].includes(board.family)) {
+      try { await addImage(job, board, files); } catch (error) {
+        log.warn('Arduino: the file system image could not be made:', error.message);
+        problem = error.message.replaceAll(job.folder, '').replaceAll(home, '…');
+      }
+      if (job.cancelled) return finish(job, { ok: false, cancelled: true, log: '', errors: [] });
+    }
+    const ok = code === 0 && files.length > 0 && !problem;
+    const errors = ok ? [] : problem ? [{ message: problem }] : readErrors(text);
     if (!ok && !errors.length) errors.push({ message: code === 0 ? 'The compiler produced no program file.' : 'The compiler stopped with an error. Open the full output for details.' });
     const result = { ok, log: text, errors, sizes: readSizes(text), files, seconds: Math.round((Date.now() - job.startedAt) / 100) / 10 };
     if (ok) remember(job.key, result);
@@ -229,6 +251,19 @@ export function createCompiler({ dataDirectory, env = process.env, log = console
 
   return {
     status, inspect, command, ask,
+    /** The settings one board offers, as arduino-cli lists them. */
+    async boardOptions(board) {
+      const target = getBoard(board);
+      if (!target) return { status: 400, error: 'Choose a board first.' };
+      if (!toolchain?.cores.includes(target.core)) return { status: 503, error: `${target.name} support is not installed on this server.` };
+      if (!settings.has(target.fqbn)) {
+        const details = await ask('board', 'details', '--fqbn', target.fqbn);
+        if (!details.fqbn && !details.config_options) return { status: 503, error: 'The settings of this board could not be read. Try again.' };
+        settings.set(target.fqbn, readOptions(details, target.fqbn));
+      }
+      const listed = settings.get(target.fqbn);
+      return { options: target.chip === 'ESP32' ? [...listed, ENCRYPTION] : listed };
+    },
     get home() { return home; },
     get toolchain() { return toolchain; },
     /** Installs or updates the toolchain in the background. */
@@ -244,7 +279,7 @@ export function createCompiler({ dataDirectory, env = process.env, log = console
       setup.on('error', (error) => { setup = null; log.error('Arduino: installation could not start:', error); });
     },
     /** @param {{ownLibraries: string[], stamp: string}} request folders of libraries that belong to this project, and a text that changes with them */
-    submit({ userId, projectId, board, code, ownLibraries = [], stamp = '' }) {
+    submit({ userId, projectId, board, options, code, ownLibraries = [], stamp = '', data = null }) {
       const target = getBoard(board);
       if (!target) return { status: 400, error: 'Choose a board first.' };
       if (!toolchain) return { status: 503, error: setup ? 'The compiler is still being installed on the server. Try again in a few minutes.' : 'The Arduino compiler is not installed on this server yet.' };
@@ -260,8 +295,9 @@ export function createCompiler({ dataDirectory, env = process.env, log = console
         const index = queue.indexOf(job);
         if (index >= 0) { queue.splice(index, 1); finish(job, { ok: false, cancelled: true, log: '', errors: [] }); } else job.stop?.();
       }
-      const key = createHash('sha256').update(`${target.fqbn}\n${toolchain.stamp}\n${stamp}\n${code}`).digest('hex');
-      const job = { id: randomUUID(), userId, board, code, key, ownLibraries, state: 'waiting', log: '', folder: join(builds, `${projectId}-${createHash('sha256').update(target.fqbn).digest('hex').slice(0, 12)}`), createdAt: Date.now() };
+      const fqbn = withOptions(target.fqbn, cleanOptions(options));
+      const key = createHash('sha256').update(`${fqbn}\n${toolchain.stamp}\n${stamp}\n${data?.stamp || ''}\n${code}`).digest('hex');
+      const job = { id: randomUUID(), userId, board, fqbn, code, key, ownLibraries, data, state: 'waiting', log: '', folder: join(builds, `${projectId}-${createHash('sha256').update(fqbn).digest('hex').slice(0, 12)}`), createdAt: Date.now() };
       jobs.set(job.id, job);
       const known = cache.get(key);
       if (known) {

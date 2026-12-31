@@ -6,11 +6,12 @@
 //                 assets/<md5>.<type>     costumes and sounds, each stored once
 //                 chat.json               the last messages
 //                 sketch.ino              the C++ of an Arduino project
+//                 files/<sha256>          files that go onto the board's file system
 //
 // An edit is safe as soon as it is in the journal, which is only ever added to. A version is written to a new file and
 // becomes current when project.json is replaced, so a crash at any moment leaves either the old or the new state.
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, truncateSync } from 'node:fs';
-import { appendFile, copyFile, link, mkdir, open, readdir, rename, rm, stat } from 'node:fs/promises';
+import { appendFile, copyFile, cp, link, mkdir, open, readdir, rename, rm, stat } from 'node:fs/promises';
 import { createHash, randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { gunzipSync, gzip as gzipCallback } from 'node:zlib';
@@ -156,6 +157,11 @@ export function createStorage(dataDirectory, log = console) {
     },
     /** @returns {number} bytes of all costumes and sounds */
     assetBytes: (id) => readdirSync(join(folder(id), 'assets')).reduce((sum, name) => sum + statSync(join(folder(id), 'assets', name)).size, 0),
+
+    /** The files that go onto the board (see data-files.js). */
+    async copyFiles(from, to) {
+      if (existsSync(join(folder(from), 'files'))) await cp(join(folder(from), 'files'), join(folder(to), 'files'), { recursive: true });
+    },
 
     /** Copies one version, the edits after it and the files it needs. */
     async copy(from, to, { files, assets }) {

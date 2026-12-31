@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { unzipSync } from 'fflate';
 import { createAccounts } from './server/accounts.js';
 import { createCompiler } from './server/arduino-compiler.js';
+import { createDataFiles } from './server/data-files.js';
 import { createPackages } from './server/arduino-packages.js';
 import { createArduinoRoutes } from './server/arduino-routes.js';
 import { fail, sendJson } from './server/http.js';
@@ -39,7 +40,8 @@ const compiler = createCompiler({ dataDirectory });
 const packages = createPackages({ compiler, storage });
 const { broadcast, closeSessions, notify, locks, saving } = live;
 const projectApi = createProjectApi({ projects, storage, accounts, saving, locks, broadcast, closeSessions, notify, packages });
-const arduino = createArduinoRoutes({ accounts, projects, compiler, packages, broadcast });
+const dataFiles = createDataFiles({ storage });
+const arduino = createArduinoRoutes({ accounts, projects, compiler, packages, dataFiles, broadcast });
 const school = createSchoolRoutes({ dataDirectory, accounts, projects, archive: projectApi.archive });
 
 const mqtt = createMqttBroker();

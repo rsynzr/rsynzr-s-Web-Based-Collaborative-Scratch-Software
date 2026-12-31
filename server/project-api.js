@@ -2,7 +2,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { extname } from 'node:path';
+import { extname, join } from 'node:path';
 import { strToU8, zip as zipCallback } from 'fflate';
 import { promisify } from 'node:util';
 import { isBoard } from '../shared/boards.js';
@@ -12,6 +12,7 @@ import { cleanPreview, cleanState, documentFor } from './arduino-rooms.js';
 import { fail, MB, readBytes, readJson, sendJson, sendLargeJson } from './http.js';
 import { canEdit, cleanName, roleOf } from './projects.js';
 import { checkProject, readTargetChange } from './scratch-rooms.js';
+import { todoRoutes } from './todos.js';
 import { keyOf, STAGE } from '../shared/scratch-model.js';
 
 const zip = promisify(zipCallback);
@@ -31,7 +32,9 @@ export function createProjectApi({ projects, storage, accounts, saving, locks, b
     if (version && !room.versions.some(({ file }) => file === version)) fail(404, 'That version no longer exists.');
     const content = version ? storage.readVersion(room.id, version) : { data: room.project };
     if (room.kind === 'arduino') {
-      return { type: 'zip', bytes: await zip({ 'blocks.json': strToU8(JSON.stringify({ app: 'rsynzr-arduino', version: 1, name: room.name, board: room.board, libraries: room.libraries, state: content.data })), 'sketch.ino': strToU8(room.code || '') }) };
+      const data = {};
+      for (const file of room.dataFiles || []) data[`data/${file.path}`] = new Uint8Array(await readFile(join(storage.folder(room.id), 'files', file.hash)));
+      return { type: 'zip', bytes: await zip({ ...data, 'blocks.json': strToU8(JSON.stringify({ app: 'rsynzr-arduino', version: 1, name: room.name, board: room.board, options: room.boardOptions?.[room.board], libraries: room.libraries, state: content.data })), 'sketch.ino': strToU8(room.code || '') }) };
     }
     const files = { 'project.json': strToU8(JSON.stringify(content.data)) };
     for (const name of assetsOf(content.data.targets)) files[name] = [new Uint8Array(await readFile(storage.assetPath(room.id, name)).catch(() => Buffer.alloc(0))), { level: extname(name) === '.svg' ? 6 : 0 }];
@@ -53,6 +56,7 @@ export function createProjectApi({ projects, storage, accounts, saving, locks, b
   }
 
   const routes = {
+    ...todoRoutes({ projects, broadcast }),
     // ---- the workspace itself ----
     'GET ': ({ response, room, user }) => sendJson(response, 200, view(room, user)),
     async 'PATCH '({ request, response, room, user, editor }) {
@@ -110,7 +114,7 @@ export function createProjectApi({ projects, storage, accounts, saving, locks, b
       const body = await readJson(request, MAX_PROJECT);
       if (room.kind === 'scratch' && body.revision !== room.revision) fail(409, 'Someone else opened another project at the same moment.');
       const data = room.kind === 'arduino' ? cleanState(body.project) || fail(400, 'This file does not contain Arduino blocks.') : checkProject(body.project);
-      await projects.replace(room, { data, by: user, name: cleanName(body.name), board: body.board, note: 'Before another file was opened' });
+      await projects.replace(room, { data, by: user, name: cleanName(body.name), board: body.board, options: body.options, note: 'Before another file was opened' });
       replaced(room, user, body.clientKey);
       sendJson(response, 200, { revision: room.revision, sequence: room.sequence, name: room.name });
     },
