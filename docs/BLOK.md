@@ -1,303 +1,304 @@
-# Tutorial blok Arduino
+# Arduino block tutorial
 
-Penjelasan tiap blok di editor Arduino. Tulisan blok dibiarkan bahasa Inggris supaya sama dengan di layar. (…) adalah lubang isian, […] adalah menu pilihan.
+What each block in the Arduino editor does. (…) is an input and […] is a menu.
 
-Blok dari library tambahan ada di [BLOK-LIBRARY.md](BLOK-LIBRARY.md).
+Blocks from extra libraries are in [BLOK-LIBRARY.md](BLOK-LIBRARY.md).
 
-## Mulai: program pertama
+## Start: your first program
 
-1. Pilih papan di bagian atas.
-2. Tarik "when Arduino starts" atau "repeat forever".
-3. Sambungkan blok di bawahnya.
-4. Tekan Check untuk memeriksa, atau Simulator untuk mencoba tanpa papan.
-5. Tekan Upload to board.
+1. Pick a board at the top.
+2. Drag "when Arduino starts" or "repeat forever".
+3. Snap blocks below it.
+4. Press Check, or Simulator to try without a board.
+5. Press Upload to board.
 
-## Events: kapan program jalan
+## Events: when the program runs
 
-Semua program dimulai dari blok bertopi di sini. Tarik "when Arduino starts", lalu sambung blok lain di bawahnya.
+Every program starts with a hat block from here. Drag "when Arduino starts", then attach other blocks below it.
 
-| Blok | Fungsi |
+| Block | What it does |
 |---|---|
-| when Arduino starts | Titik mulai program. Blok di bawahnya jalan sekali saat papan dinyalakan atau di-reset. Taruh pengaturan awal di sini. |
-| repeat forever | Blok di bawahnya diulang terus selama papan menyala. |
-| every (…) [seconds / milliseconds / minutes] | Jalan berkala tiap selang waktu, tanpa menghentikan tumpukan lain. Pakai ini (bukan wait) kalau mau beberapa hal jalan bersamaan. |
-| when button on pin (…) is [pressed / released] | Jalan saat tombol ditekan atau dilepas. Pasang tombol antara pin dan GND, tanpa resistor. |
-| when (…) becomes true | Jalan sekali setiap kondisi berubah dari salah menjadi benar. |
-| when serial message arrives | Jalan saat ada satu baris teks dikirim dari tab Serial. |
-| serial message | Isi pesan Serial terakhir yang diterima. |
-| when pin (…) [rises / falls / changes], right away | Langsung memotong program saat pin berubah. Isi harus pendek dan jangan pakai wait. |
+| when Arduino starts | Program start. Runs once at power-on or reset; put setup here. |
+| repeat forever | Repeats the blocks below while the board is on. |
+| every (…) [seconds / milliseconds / minutes] | Runs at an interval without stopping other stacks. Use instead of wait to do several things at once. |
+| when button on pin (…) is [pressed / released] | Runs on press or release. Wire the button between the pin and GND, no resistor. |
+| when (…) becomes true | Runs once each time the condition turns true. |
+| when serial message arrives | Runs when a line is sent from the Serial tab. |
+| serial message | The last Serial message received. |
+| when pin (…) [rises / falls / changes], right away | Interrupts the program when the pin changes. Keep it short, without wait. |
 
-## Control: urutan dan keputusan
+## Control: order and decisions
 
-Coba: "repeat forever" lalu "turn LED on", "wait 1", "turn LED off", "wait 1". Hasilnya LED berkedip.
+Try "repeat forever" with "turn LED on", "wait 1", "turn LED off", "wait 1" to blink an LED.
 
-| Blok | Fungsi |
+| Block | What it does |
 |---|---|
-| wait (…) seconds | Berhenti sejenak (detik). |
-| wait (…) milliseconds | Berhenti sejenak (milidetik; 1000 = 1 detik). |
-| repeat (…) {…} | Mengulang isinya sebanyak N kali. |
-| forever {…} | Mengulang isinya tanpa henti. Blok setelahnya tidak akan jalan. |
-| count (…) from (…) to (…) by (…) {…} | Mengulang sambil menghitung dari A ke B dengan langkah tertentu; angkanya ada di variabel. |
-| if (…) then {…} | Menjalankan isi hanya jika kondisi benar. |
-| if (…) then {…} else {…} | Jika benar jalankan bagian atas, jika salah jalankan bagian else. |
-| wait until (…) | Menunggu sampai kondisi benar. |
-| repeat until (…) {…} | Mengulang sampai kondisi menjadi benar. |
-| while (…) {…} | Mengulang selama kondisi masih benar. |
-| leave this loop | Keluar dari pengulangan terdekat (di luar pengulangan: keluar dari tumpukan). |
-| stop the program | Menghentikan program sampai papan di-reset. |
-| restart the board | Menyalakan ulang papan. |
+| wait (…) seconds | Pauses, in seconds. |
+| wait (…) milliseconds | Pauses, in milliseconds (1000 = 1 second). |
+| repeat (…) {…} | Repeats N times. |
+| forever {…} | Repeats endlessly; nothing after it runs. |
+| count (…) from (…) to (…) by (…) {…} | Counts from A to B by a step, keeping the number in a variable. |
+| if (…) then {…} | Runs the contents only if true. |
+| if (…) then {…} else {…} | Runs the first part if true, otherwise the else part. |
+| wait until (…) | Waits until true. |
+| repeat until (…) {…} | Repeats until the condition is true. |
+| while (…) {…} | Repeats while the condition is true. |
+| leave this loop | Leaves the nearest loop (outside a loop: the stack). |
+| stop the program | Halts until the board is reset. |
+| restart the board | Reboots the board. |
 
-## Pins: baca dan tulis pin
+## Pins: reading and writing pins
 
-Untuk komponen yang tidak punya blok khusus.
+For parts without their own blocks.
 
-| Blok | Fungsi |
+| Block | What it does |
 |---|---|
-| set pin (…) to [HIGH / LOW] | Membuat pin HIGH (nyala) atau LOW (mati). |
-| flip pin (…) | Membalik keadaan pin: nyala jadi mati dan sebaliknya. |
-| set PWM pin (…) to (…) | Memberi daya bertingkat 0 (mati) sampai 255 (penuh). |
-| pin (…) is HIGH? | Benar jika pin terbaca HIGH. |
-| analog pin (…) | Membaca nilai analog, 0 sampai 1023. |
-| use pin (…) as [input with pull-up / input / output] | Mengatur mode pin secara manual. Biasanya tidak perlu. |
-| length of [HIGH / LOW] pulse on pin (…) (µs) | Mengukur lama pulsa pada pin, dalam mikrodetik. |
+| set pin (…) to [HIGH / LOW] | Sets a pin HIGH (on) or LOW (off). |
+| flip pin (…) | Toggles the pin. |
+| set PWM pin (…) to (…) | Sets power from 0 (off) to 255 (full). |
+| pin (…) is HIGH? | True if the pin reads HIGH. |
+| analog pin (…) | Analog reading, 0 to 1023. |
+| use pin (…) as [input with pull-up / input / output] | Sets the pin mode by hand; usually not needed. |
+| length of [HIGH / LOW] pulse on pin (…) (µs) | Pulse length on the pin, in microseconds. |
 
-## Lights: LED dan NeoPixel
+## Lights: LEDs and NeoPixels
 
-Untuk strip, pasang dulu "NeoPixel strip on pin", baru blok warnanya.
+For strips, add "NeoPixel strip on pin" before the colour blocks.
 
-| Blok | Fungsi |
+| Block | What it does |
 |---|---|
-| turn LED on pin (…) [on / off] | Menyalakan atau mematikan LED. |
-| blink LED on pin (…) (…) times | Mengedipkan LED sebanyak N kali. |
-| set LED on pin (…) to (…) % brightness | Mengatur terang LED 0-100% (perlu pin PWM). |
-| fade LED on pin (…) from (…) to (…) % in (…) seconds | Mengubah terang LED pelan-pelan dari A% ke B% selama N detik. |
-| set RGB LED (…) (…) (…) to (…) | Memberi warna pada LED RGB common cathode (kaki terpanjang ke GND). |
-| NeoPixel strip on pin (…) with (…) lights | Memberi tahu pin dan jumlah lampu strip NeoPixel. Cukup sekali. |
-| set light (…) to (…) | Mewarnai satu lampu; lampu pertama nomor 1. |
-| set all lights to (…) | Mewarnai semua lampu. |
-| show a rainbow, shifted by (…) | Menampilkan pelangi. Ubah geserannya 0-100 agar berputar. |
-| set strip brightness to (…) % | Mengatur terang seluruh strip. |
-| turn all lights off | Mematikan semua lampu strip. |
-| (…) | Memilih warna. |
-| red (…) green (…) blue (…) | Membuat warna dari merah, hijau, biru (0-255). |
-| rainbow colour (…) | Warna pelangi ke-N (0-100). |
+| turn LED on pin (…) [on / off] | Turns an LED on or off. |
+| blink LED on pin (…) (…) times | Blinks an LED N times. |
+| set LED on pin (…) to (…) % brightness | Brightness 0-100% (PWM pin). |
+| fade LED on pin (…) from (…) to (…) % in (…) seconds | Fades from A% to B% over N seconds. |
+| set RGB LED (…) (…) (…) to (…) | Colours a common-cathode RGB LED (longest leg to GND). |
+| NeoPixel strip on pin (…) with (…) lights | Sets the strip's pin and light count, once. |
+| set light (…) to (…) | Colours one light; the first is 1. |
+| set all lights to (…) | Colours every light. |
+| show a rainbow, shifted by (…) | Shows a rainbow; change the shift (0-100) to rotate it. |
+| set strip brightness to (…) % | Brightness of the whole strip. |
+| turn all lights off | Turns the strip off. |
+| (…) | Picks a colour. |
+| red (…) green (…) blue (…) | Mixes a colour from red, green, blue (0-255). |
+| rainbow colour (…) | Rainbow colour number N (0-100). |
 
-## Displays: layar
+## Displays: screens
 
-LCD dan OLED memakai kabel I2C (SDA, SCL). Di OLED selalu akhiri dengan "update the screen".
+LCD and OLED use I2C wires (SDA, SCL). On OLED, always finish with "update the screen".
 
-| Blok | Fungsi |
+| Block | What it does |
 |---|---|
-| LCD [16x2 / 20x4] at address [0x27 / 0x3F] | Hanya perlu untuk LCD 20x4 atau alamat 0x3F. |
-| LCD show (…) at column (…) row (…) | Menulis teks di LCD pada kolom dan baris tertentu (mulai dari 1). |
-| LCD clear | Menghapus layar LCD. |
-| turn LCD light [on / off] | Menyalakan atau mematikan lampu latar LCD. |
-| OLED at address [0x3C / 0x3D] | Hanya perlu untuk OLED beralamat 0x3D. |
-| OLED write (…) at x (…) y (…) size [small / medium / large] | Menulis teks di OLED. Tampil setelah blok update. |
-| OLED draw [box / filled box / circle / line] at x (…) y (…) width (…) height (…) | Menggambar kotak, lingkaran, atau garis. Tampil setelah blok update. |
-| OLED update the screen | Menampilkan hasil tulisan dan gambar ke layar. |
-| OLED clear | Mengosongkan gambar OLED. |
-| 4-digit display CLK (…) DIO (…) | Menentukan pin CLK dan DIO layar 4 digit. |
-| show number (…) | Menampilkan angka. |
-| show time (…) : (…) | Menampilkan jam dan menit dengan titik dua. |
-| clear 4-digit display | Mengosongkan layar 4 digit. |
-| 8×8 matrix DIN (…) CS (…) CLK (…) | Menentukan pin matriks LED 8x8. |
-| 8×8 matrix show (…) | Menampilkan gambar yang kamu lukis di kotak 8x8. |
-| 8×8 matrix turn dot (…) , (…) [on / off] | Menyalakan atau mematikan satu titik (kolom, baris 1-8). |
-| 8×8 matrix clear | Mematikan semua titik. |
+| LCD [16x2 / 20x4] at address [0x27 / 0x3F] | Only needed for a 20x4 LCD or address 0x3F. |
+| LCD show (…) at column (…) row (…) | Writes text at a column and row (from 1). |
+| LCD clear | Clears the LCD. |
+| turn LCD light [on / off] | Turns the backlight on or off. |
+| OLED at address [0x3C / 0x3D] | Only needed for an OLED at 0x3D. |
+| OLED write (…) at x (…) y (…) size [small / medium / large] | Writes text; appears after update. |
+| OLED draw [box / filled box / circle / line] at x (…) y (…) width (…) height (…) | Draws a shape; appears after update. |
+| OLED update the screen | Shows what you wrote and drew. |
+| OLED clear | Clears the OLED drawing. |
+| 4-digit display CLK (…) DIO (…) | Sets the CLK and DIO pins. |
+| show number (…) | Shows a number. |
+| show time (…) : (…) | Shows hours and minutes with a colon. |
+| clear 4-digit display | Clears the 4-digit display. |
+| 8×8 matrix DIN (…) CS (…) CLK (…) | Sets the LED matrix pins. |
+| 8×8 matrix show (…) | Shows the picture you painted in the 8x8 grid. |
+| 8×8 matrix turn dot (…) , (…) [on / off] | Turns one dot on or off (column, row 1-8). |
+| 8×8 matrix clear | Turns all dots off. |
 
-## Motors: servo, roda, stepper, relay
+## Motors: servos, wheels, steppers, relays
 
-Motor besar perlu catu daya sendiri; sambungkan GND-nya ke GND papan.
+Large motors need their own power supply; connect its GND to the board's GND.
 
-| Blok | Fungsi |
+| Block | What it does |
 |---|---|
-| set servo on pin (…) to (…) ° | Memutar servo ke sudut 0-180 derajat. |
-| turn servo on pin (…) to (…) ° in (…) seconds | Memutar servo pelan-pelan ke sudut tujuan. |
-| angle of servo on pin (…) | Sudut servo saat ini. |
-| wheels, left: EN (…) IN1 (…) IN2 (…) right: EN (…) IN1 (…) IN2 (…) | Mengatur pin driver L298N bila berbeda dari bawaan. |
-| drive [forward ↑ / backward ↓ / left ← / right →] at (…) % speed | Menggerakkan robot maju, mundur, atau belok dengan kecepatan 0-100%. |
-| run [left / right] wheel at (…) % | Menjalankan satu roda; angka negatif berarti mundur. |
-| stop driving | Menghentikan kedua roda. |
-| stepper on pins (…) (…) (…) (…) | Menentukan 4 pin motor stepper. |
-| turn stepper (…) [degrees / steps] | Memutar stepper sekian derajat atau langkah; negatif berarti arah balik. |
-| turn relay on pin (…) [on / off] | Menghidupkan atau mematikan relay. |
+| set servo on pin (…) to (…) ° | Turns a servo to 0-180 degrees. |
+| turn servo on pin (…) to (…) ° in (…) seconds | Turns a servo slowly to the target angle. |
+| angle of servo on pin (…) | Current servo angle. |
+| wheels, left: EN (…) IN1 (…) IN2 (…) right: EN (…) IN1 (…) IN2 (…) | Sets L298N driver pins if not the defaults. |
+| drive [forward ↑ / backward ↓ / left ← / right →] at (…) % speed | Drives or turns the robot at 0-100% speed. |
+| run [left / right] wheel at (…) % | Runs one wheel; negative is backward. |
+| stop driving | Stops both wheels. |
+| stepper on pins (…) (…) (…) (…) | Sets the 4 stepper pins. |
+| turn stepper (…) [degrees / steps] | Turns by degrees or steps; negative reverses. |
+| turn relay on pin (…) [on / off] | Switches a relay. |
 
-## Sound: buzzer
+## Sound: buzzers
 
-Sambungkan buzzer ke pin dan GND.
+Connect the buzzer to a pin and GND.
 
-| Blok | Fungsi |
+| Block | What it does |
 |---|---|
-| play [C4 / D4 / E4 / F4 / G4 / A4 / B4 / C5 / D5 / E5 / F5 / G5 / A5 / B5 / C6] for (…) seconds on pin (…) | Memainkan nada pada buzzer selama beberapa detik. |
-| play (…) Hz for (…) seconds on pin (…) | Memainkan frekuensi (Hz) selama beberapa detik. |
-| start sound (…) Hz on pin (…) | Mulai bunyi terus sampai dihentikan. |
-| stop sound on pin (…) | Menghentikan bunyi. |
-| play sound effect [success / error / alarm / coin / start up] on pin (…) | Memainkan efek suara siap pakai. |
+| play [C4 / D4 / E4 / F4 / G4 / A4 / B4 / C5 / D5 / E5 / F5 / G5 / A5 / B5 / C6] for (…) seconds on pin (…) | Plays a note for some seconds. |
+| play (…) Hz for (…) seconds on pin (…) | Plays a frequency (Hz) for some seconds. |
+| start sound (…) Hz on pin (…) | Starts a continuous tone. |
+| stop sound on pin (…) | Stops the tone. |
+| play sound effect [success / error / alarm / coin / start up] on pin (…) | Plays a ready-made sound effect. |
 
-## Sensors: membaca sensor
+## Sensors: reading sensors
 
-Blok bulat atau segi enam dimasukkan ke lubang blok lain, misalnya ke "print" atau "if".
+Put round or six-sided blocks into the holes of other blocks, such as "print" or "if".
 
-| Blok | Fungsi |
+| Block | What it does |
 |---|---|
-| button on pin (…) pressed? | Benar jika tombol sedang ditekan. |
-| distance in cm, trig (…) echo (…) | Jarak (cm) dari sensor HC-SR04; 400 berarti tidak ada benda. |
-| [temperature °C / humidity %] from [DHT11 / DHT22] pin (…) | Suhu atau kelembapan dari DHT11/DHT22. |
-| [light / soil moisture / gas / sound / water / potentiometer / flame] level on pin (…) (%) | Nilai sensor analog apa pun dalam skala 0-100. |
-| motion seen on pin (…)? | Benar jika sensor gerak PIR mendeteksi gerakan. |
-| joystick [left/right / up/down] on pin (…) | Posisi joystick, -100 sampai 100 (tengah sekitar 0). |
-| temperature °C from LM35 on pin (…) | Suhu dari sensor LM35. |
-| temperature °C from DS18B20 on pin (…) | Suhu dari DS18B20 (perlu resistor 4,7k antara data dan 5V). |
-| new IR remote button on pin (…)? | Benar jika ada tombol remote IR baru ditekan. |
-| IR button number | Nomor tombol remote terakhir. Cetak dulu untuk mengenali tiap tombol. |
-| RFID card held up? | Benar jika kartu RFID ditempelkan ke pembaca RC522. |
-| RFID card number | Nomor kartu yang terakhir terbaca. |
-| key pressed on 4×4 keypad | Tombol keypad 4x4 yang ditekan; kosong jika tidak ada. |
-| tilt angle [X / Y / Z] from MPU6050 | Sudut kemiringan dari MPU6050. Diamkan sensor saat mulai. |
-| [air pressure hPa / temperature °C / altitude m] from BMP280 | Tekanan udara, suhu, atau ketinggian dari BMP280. |
-| weight from HX711 DT (…) SCK (…) factor (…) | Berat dari HX711. Sesuaikan factor dengan beban yang sudah diketahui. |
-| touch on pin (…)? | Benar jika pin disentuh (ESP32: pin sentuh bawaan; lainnya: TTP223). |
+| button on pin (…) pressed? | True while the button is pressed. |
+| distance in cm, trig (…) echo (…) | HC-SR04 distance in cm; 400 means nothing there. |
+| [temperature °C / humidity %] from [DHT11 / DHT22] pin (…) | Temperature or humidity from a DHT11/DHT22. |
+| [light / soil moisture / gas / sound / water / potentiometer / flame] level on pin (…) (%) | Any analog sensor on a 0-100 scale. |
+| motion seen on pin (…)? | True if the PIR sensor sees movement. |
+| joystick [left/right / up/down] on pin (…) | Joystick position, -100 to 100 (centre about 0). |
+| temperature °C from LM35 on pin (…) | LM35 temperature. |
+| temperature °C from DS18B20 on pin (…) | DS18B20 temperature (4.7k resistor between data and 5V). |
+| new IR remote button on pin (…)? | True when a new remote button is pressed. |
+| IR button number | Last remote button number; print it to identify buttons. |
+| RFID card held up? | True when a card touches the RC522 reader. |
+| RFID card number | Number of the last card read. |
+| key pressed on 4×4 keypad | Pressed 4x4 keypad key; empty if none. |
+| tilt angle [X / Y / Z] from MPU6050 | MPU6050 tilt angle. Keep it still at start. |
+| [air pressure hPa / temperature °C / altitude m] from BMP280 | BMP280 pressure, temperature or altitude. |
+| weight from HX711 DT (…) SCK (…) factor (…) | HX711 weight; tune factor with a known load. |
+| touch on pin (…)? | True if touched (ESP32 touch pin, otherwise TTP223). |
 
-## Operators: hitung, logika, teks
+## Operators: maths, logic, text
 
-Dipakai di dalam blok lain.
+Used inside other blocks.
 
-| Blok | Fungsi |
+| Block | What it does |
 |---|---|
-| (…) + (…) | Penjumlahan. |
-| (…) − (…) | Pengurangan. |
-| (…) × (…) | Perkalian. |
-| (…) ÷ (…) | Pembagian. |
-| pick random (…) to (…) | Angka acak di antara A dan B. |
-| (…) < (…) | Benar jika A lebih kecil dari B. |
-| (…) = (…) | Benar jika A sama dengan B. |
-| (…) > (…) | Benar jika A lebih besar dari B. |
-| (…) is between (…) and (…) | Benar jika N berada di antara A dan B. |
-| (…) and (…) | Benar jika keduanya benar. |
-| (…) or (…) | Benar jika salah satu benar. |
-| not (…) | Membalik benar menjadi salah. |
-| map (…) : (…) – (…) to (…) – (…) | Mengubah skala angka, misalnya 0-1023 menjadi 0-100. |
-| keep (…) between (…) and (…) | Menjaga angka tetap dalam batas. |
-| (…) mod (…) | Sisa hasil bagi. |
-| round (…) | Membulatkan. |
-| [smaller / larger] of (…) and (…) | Mengambil yang terkecil atau terbesar. |
-| [abs / square root / floor / ceiling / sin / cos / tan / ln / log / e ^] of (…) | Fungsi matematika: nilai mutlak, akar, pembulatan, trigonometri, log, pangkat. |
-| join (…) (…) | Menggabungkan dua teks. |
-| text (…) is (…) ? | Benar jika kedua teks sama. |
-| (…) contains (…) ? | Benar jika teks A memuat B. |
-| letter (…) of (…) | Mengambil huruf ke-N. |
-| length of (…) | Panjang teks. |
-| number in text (…) | Mengambil angka dari teks. |
-| (…) with (…) decimals | Mengubah angka jadi teks dengan D angka desimal. |
+| (…) + (…) | Adds. |
+| (…) − (…) | Subtracts. |
+| (…) × (…) | Multiplies. |
+| (…) ÷ (…) | Divides. |
+| pick random (…) to (…) | Random number between A and B. |
+| (…) < (…) | True if A is less than B. |
+| (…) = (…) | True if A equals B. |
+| (…) > (…) | True if A is greater than B. |
+| (…) is between (…) and (…) | True if N is between A and B. |
+| (…) and (…) | True if both are true. |
+| (…) or (…) | True if either is true. |
+| not (…) | Swaps true and false. |
+| map (…) : (…) – (…) to (…) – (…) | Rescales a number, such as 0-1023 to 0-100. |
+| keep (…) between (…) and (…) | Keeps a number within limits. |
+| (…) mod (…) | Remainder of a division. |
+| round (…) | Rounds. |
+| [smaller / larger] of (…) and (…) | The smaller or larger value. |
+| [abs / square root / floor / ceiling / sin / cos / tan / ln / log / e ^] of (…) | Maths function: absolute, root, rounding, trigonometry, log, power. |
+| join (…) (…) | Joins two texts. |
+| text (…) is (…) ? | True if the texts match. |
+| (…) contains (…) ? | True if A contains B. |
+| letter (…) of (…) | Letter number N. |
+| length of (…) | Text length. |
+| number in text (…) | Reads a number from text. |
+| (…) with (…) decimals | Formats a number with D decimals. |
 
 ## Variables
 
-Tekan tombol pembuat variabel di kategori ini, lalu pakai bloknya.
+Create a variable with the button in this category, then use its blocks.
 
-| Blok | Fungsi |
+| Block | What it does |
 |---|---|
-| (…) | Nilai variabel angka. |
-| set (…) to (…) | Mengisi variabel. |
-| change (…) by (…) | Menambah (atau mengurangi, bila negatif) variabel. |
-| (…) | Isi variabel teks. |
-| set text (…) to (…) | Mengisi variabel teks. |
+| (…) | The number variable's value. |
+| set (…) to (…) | Sets a variable. |
+| change (…) by (…) | Adds to it (subtracts if negative). |
+| (…) | The text variable's value. |
+| set text (…) to (…) | Sets a text variable. |
 
-## Lists: daftar nilai
+## Lists: lists of values
 
-Buat daftar dulu dengan tombol di kategori ini.
+First make a list with the button in this category.
 
-| Blok | Fungsi |
+| Block | What it does |
 |---|---|
-| add (…) to (…) | Menambah nilai ke akhir daftar. |
-| delete all of (…) | Mengosongkan daftar. |
-| replace item (…) of (…) with (…) | Mengganti isi urutan ke-N. |
-| item (…) of (…) | Isi urutan ke-N. |
-| length of (…) | Jumlah isi daftar. |
-| average of (…) | Rata-rata isi daftar. |
-| (…) contains (…) ? | Benar jika daftar memuat nilai itu. |
+| add (…) to (…) | Adds to the end. |
+| delete all of (…) | Empties the list. |
+| replace item (…) of (…) with (…) | Replaces item N. |
+| item (…) of (…) | Item N. |
+| length of (…) | Number of items. |
+| average of (…) | Average of the items. |
+| (…) contains (…) ? | True if the list holds the value. |
 
-## My Blocks: blok buatan sendiri
+## My Blocks: your own blocks
 
-Kumpulkan perintah yang sering dipakai menjadi satu blok.
+Group commands you use often into one block.
 
-| Blok | Fungsi |
+| Block | What it does |
 |---|---|
-| define my block | Membuat blok perintah sendiri. Tambah input lewat ikon gerigi. |
-| define my reporter … answer with | Membuat blok yang menghasilkan nilai. |
-| my block (panggil) | Menjalankan blok yang sudah dibuat. |
-| my reporter (panggil) | Memakai hasil blok buatanmu. |
-| if … return | Keluar lebih awal dari blok buatan jika kondisi benar. |
+| define my block | Makes your own command block; add inputs with the gear icon. |
+| define my reporter … answer with | Makes a block that returns a value. |
+| my block (call) | Runs your block. |
+| my reporter (call) | Uses your block's result. |
+| if … return | Leaves your block early if true. |
 
-## Serial: komunikasi dengan komputer
+## Serial: talking to the computer
 
-Buka tab Serial untuk melihat hasilnya.
+Open the Serial tab to see the results.
 
-| Blok | Fungsi |
+| Block | What it does |
 |---|---|
-| print (…) | Mengirim teks atau angka ke tab Serial, satu baris. |
-| print (…) on the same line | Mengirim tanpa pindah baris. |
-| plot (…) = (…) | Mengirim data bernama untuk digambar sebagai grafik. |
-| serial message waiting? | Benar jika ada pesan masuk menunggu. |
-| read serial message | Membaca pesan masuk. |
-| use serial speed [9600 / 19200 / 38400 / 57600 / 115200] | Mengubah kecepatan Serial. |
+| print (…) | Sends one line to the Serial tab. |
+| print (…) on the same line | Sends without a new line. |
+| plot (…) = (…) | Sends named data to plot. |
+| serial message waiting? | True if a message is waiting. |
+| read serial message | Reads the message. |
+| use serial speed [9600 / 19200 / 38400 / 57600 / 115200] | Changes the Serial speed. |
 
 ## Wireless: Bluetooth, Wi-Fi, MQTT
 
-Blok Wi-Fi dan MQTT butuh papan ber-Wi-Fi.
+Wi-Fi and MQTT blocks need a board with Wi-Fi.
 
-| Blok | Fungsi |
+| Block | What it does |
 |---|---|
-| Bluetooth RX (…) TX (…) speed [9600 / 38400 / 115200] | Menentukan pin dan kecepatan modul Bluetooth HC-05/HC-06. |
-| Bluetooth send (…) | Mengirim teks lewat Bluetooth. |
-| Bluetooth message waiting? | Benar jika ada pesan Bluetooth. |
-| read Bluetooth message | Membaca pesan Bluetooth. |
-| connect to Wi-Fi (…) password (…) | Menyambung ke Wi-Fi (ESP32, ESP8266, Pico W). |
-| Wi-Fi connected? | Benar jika Wi-Fi tersambung. |
-| IP address | Alamat IP papan. |
-| text from web address (…) | Mengambil isi teks dari alamat web. |
-| value (…) in JSON (…) | Mengambil satu nilai dari teks JSON berdasarkan nama kunci. |
-| connect to MQTT server (…) as (…) | Menyambung ke server MQTT dengan nama perangkat. |
-| MQTT send (…) to topic (…) | Mengirim pesan ke sebuah topik. |
-| MQTT listen to topic (…) | Berlangganan sebuah topik. |
-| when MQTT message arrives | Jalan saat ada pesan MQTT masuk. |
-| MQTT [message / topic] | Isi atau topik pesan MQTT terakhir. |
+| Bluetooth RX (…) TX (…) speed [9600 / 38400 / 115200] | Sets the HC-05/HC-06 pins and speed. |
+| Bluetooth send (…) | Sends text over Bluetooth. |
+| Bluetooth message waiting? | True if a Bluetooth message arrived. |
+| read Bluetooth message | Reads it. |
+| connect to Wi-Fi (…) password (…) | Joins Wi-Fi (ESP32, ESP8266, Pico W). |
+| Wi-Fi connected? | True if connected. |
+| IP address | The board's IP address. |
+| text from web address (…) | Fetches text from a web address. |
+| value (…) in JSON (…) | Gets one value from JSON by key. |
+| connect to MQTT server (…) as (…) | Connects to an MQTT server under a device name. |
+| MQTT send (…) to topic (…) | Publishes to a topic. |
+| MQTT listen to topic (…) | Subscribes to a topic. |
+| when MQTT message arrives | Runs when an MQTT message arrives. |
+| MQTT [message / topic] | Last message or topic. |
 
-## Dashboard: panel kendali
+## Dashboard: control panel
 
-Atur tampilannya di tab Dashboard.
+Arrange it in the Dashboard tab.
 
-| Blok | Fungsi |
+| Block | What it does |
 |---|---|
-| dashboard title (…) background (…) | Mengatur judul dan latar halaman dashboard. |
-| dashboard online: Wi-Fi (…) password (…) server (…) id (…) secret (…) PIN (…) | Membuat dashboard bisa diakses online lewat Wi-Fi, server MQTT, id, kunci rahasia, dan PIN. |
-| dashboard [number / gauge / lamp] (…) shows (…) (…) | Menampilkan nilai sebagai angka, gauge, atau lampu. |
-| dashboard variable (…) is (…) (…) | Menghubungkan widget dashboard dengan variabel. |
-| dashboard [switch / button / slider] (…) (…) | Membaca switch, tombol, atau slider di dashboard. |
+| dashboard title (…) background (…) | Sets the page title and background. |
+| dashboard online: Wi-Fi (…) password (…) server (…) id (…) secret (…) PIN (…) | Puts the dashboard online using Wi-Fi, MQTT server, id, secret and PIN. |
+| dashboard [number / gauge / lamp] (…) shows (…) (…) | Shows a value as a number, gauge or lamp. |
+| dashboard variable (…) is (…) (…) | Links a widget to a variable. |
+| dashboard [switch / button / slider] (…) (…) | Reads a dashboard switch, button or slider. |
 
 ## Time & memory
 
-Blok clock memerlukan modul DS3231.
+Clock blocks need a DS3231 module.
 
-| Blok | Fungsi |
+| Block | What it does |
 |---|---|
-| timer (seconds) | Detik sejak timer terakhir di-reset. |
-| reset timer | Mengulang timer dari nol. |
-| milliseconds since start | Milidetik sejak papan menyala. |
-| clock [hour / minute / second / day / month / year / day of the week (0 = Sunday)] | Jam, menit, tanggal, dan lainnya dari modul DS3231. |
-| clock as text [14:05 / 14:05:09 / 31/12/2026] | Jam atau tanggal sebagai teks. |
-| set clock to (…) : (…) | Menyetel jam modul DS3231. |
-| remember (…) in slot (…) | Menyimpan angka yang tetap ada walau listrik mati. |
-| number in slot (…) | Membaca angka yang disimpan. |
+| timer (seconds) | Seconds since the last timer reset. |
+| reset timer | Restarts the timer. |
+| milliseconds since start | Milliseconds since power-on. |
+| clock [hour / minute / second / day / month / year / day of the week (0 = Sunday)] | Date or time parts from the DS3231. |
+| clock as text [14:05 / 14:05:09 / 31/12/2026] | Time or date as text. |
+| set clock to (…) : (…) | Sets the DS3231 clock. |
+| remember (…) in slot (…) | Saves a number that survives power off. |
+| number in slot (…) | Reads a saved number. |
 
 ## C++ code
 
-Untuk yang sudah bisa sedikit C++.
+For people who know a little C++.
 
-| Blok | Fungsi |
+| Block | What it does |
 |---|---|
-| C++ (…) | Menyisipkan satu perintah C++ buatan sendiri. |
-| C++ number (…) | Ekspresi C++ yang menghasilkan angka. |
-| C++ text (…) | Ekspresi C++ yang menghasilkan teks. |
-| C++ at the top (…) | Kode C++ di bagian paling atas, misalnya #include. |
-| note: (…) | Catatan. Tidak melakukan apa-apa. |
+| C++ (…) | Inserts one line of your own C++. |
+| C++ number (…) | C++ expression giving a number. |
+| C++ text (…) | C++ expression giving text. |
+| C++ at the top (…) | C++ at the top, such as #include. |
+| note: (…) | A comment; does nothing. |
+

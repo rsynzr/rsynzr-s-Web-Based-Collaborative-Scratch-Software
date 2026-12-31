@@ -605,3 +605,11 @@ input[type='color']::-moz-color-swatch { border: 0; border-radius: 50%; }
 :root[data-theme='dark'] :is(.code-panel, .code) { background: #101318; color: #e6e9ee; }
 .guide-files { display: grid; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 .guide-files a[aria-current] { color: var(--ink); font-weight: 700; }
+.doc-block, .guide-text pre, .guide-text code { direction: ltr; unicode-bidi: isolate; }
+.guide-text[dir='rtl'] th, .guide-text[dir='rtl'] td { text-align: right; }
+
+.guide-section > summary { cursor: pointer; }
+.guide-section > summary > h2, .guide-section > summary > h3 { display: inline-block; margin: 0; vertical-align: middle; }
+.guide-section.level-2 > summary { padding: 14px 0; }
+.guide-section.level-3 > summary { padding: 8px 0; }
+.guide-section[open] > summary { margin-bottom: 8px; }

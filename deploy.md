@@ -108,4 +108,4 @@ Voice goes directly between browsers through a public STUN server. In networks t
 
 ## 6. More than one server
 
-Servers can visit each other, move workspaces, or stand in for each other when one fails. See [docs/SERVERS.md](./docs/SERVERS.md) (in Indonesian).
+Servers can visit each other, move workspaces, or stand in for each other when one fails. See [SERVERS.md](./SERVERS.md).

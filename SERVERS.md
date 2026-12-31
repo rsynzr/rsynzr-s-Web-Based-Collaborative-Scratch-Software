@@ -1,14 +1,14 @@
-# Lebih dari satu server
+# More than one server
 
-Setiap pasangan server punya satu **mode**, ditulis di akhir entri `PEERS`. Kedua sisi harus memakai mode dan secret yang sama.
+Each pair of servers has one **mode**, written at the end of a `PEERS` entry. Both sides need the same mode and secret.
 
-| Mode | Kunjungi server lain | Pindah workspace | Sinkron data | Pindah otomatis saat mati |
+| Mode | Visit the other server | Move a workspace | Sync data | Automatic failover |
 |---|---|---|---|---|
-| `collab` (default) | ya | tidak | tidak | tidak |
-| `migrate` | ya | ya | workspace yang dipindah, library dan board | tidak |
-| `mirror` | tidak perlu (datanya sama) | tidak perlu | semuanya, digabung | ya |
+| `collab` (default) | yes | no | no | no |
+| `migrate` | yes | yes | moved workspaces, libraries and boards | no |
+| `mirror` | not needed (same data) | not needed | everything, merged | yes |
 
-Buat secret dengan `npm run secret`. Jam kedua server harus cocok (selisih di bawah 1 menit).
+Create a secret with `npm run secret`. The two clocks must agree to within 1 minute.
 
 ## collab
 
@@ -18,18 +18,18 @@ SERVER_NAME=a                                SERVER_NAME=b
 PEERS=b|http://IP-B:4173|SECRET|collab       PEERS=a|http://IP-A:4173|SECRET|collab
 ```
 
-Menu akun menampilkan **Go to server b**. Di sana kamu masuk sebagai `nama.a`.
+The account menu shows **Go to server b**. There you are `name.a`.
 
 ## migrate
 
-Sama seperti di atas dengan `|migrate`. Di menu workspace (titik tiga), pemilik melihat **Move to server b**.
+As above with `|migrate`. The owner sees **Move to server b** in the workspace menu.
 
-- Riwayat versi, kostum, suara, chat, library milik proyek, dan anggota ikut pindah.
-- Di server tujuan anggota menjadi `nama.a`. Password ikut, jadi mereka bisa login langsung sebagai `nama.a` walaupun server lama sudah dimatikan.
-- Salinan lama tidak dihapus, hanya dipindah ke `DATA_DIR/moved/`.
-- Undangan yang belum dijawab, kelas, dan tugas tidak ikut.
+- Version history, costumes, sounds, chat, project libraries and members move too.
+- Members become `name.a` and keep their passwords, so they can log in even if the old server is off.
+- The old copy is not deleted, only moved to `DATA_DIR/moved/`.
+- Unanswered invitations, classes and assignments do not move.
 
-## mirror (server utama + backup stabil)
+## mirror (main server and backup)
 
 ```
 # server a (utama)                           # server b (backup)
@@ -39,35 +39,33 @@ PUBLIC_URL=https://a.example.com             PUBLIC_URL=https://b.example.com
 PEERS=b|http://IP-B:4173|SECRET|mirror       PEERS=a|http://IP-A:4173|SECRET|mirror
 ```
 
-Kedua server boleh sudah berisi data yang berbeda: hasilnya digabung.
+Both servers may already hold different data; it is merged.
 
-Cara kerjanya:
+1. Only one server **leads** (takes logins and changes). Every 2 seconds the other downloads its data, and the leader fetches anything only the other has.
+2. If the leader is silent for about 6 seconds, the best-priority backup takes over. Open tabs move by themselves.
+3. When the main server returns, it copies the newest data first, then leads again.
 
-1. Hanya satu server yang **memimpin** (menerima login dan perubahan). Tiap 2 detik server lain mengunduh datanya, dan pemimpin mengambil data yang hanya ada di server lain.
-2. Pemimpin diam sekitar 6 detik: backup dengan prioritas terbaik mengambil alih. Tab yang terbuka pindah sendiri.
-3. Server utama hidup lagi: ia menyalin data terbaru dulu, baru mengambil alih kembali.
+`/api/cluster/leader` answers 200 on the leader and 503 on a standby.
 
-Cek siapa yang memimpin: `/api/cluster/leader` menjawab 200 di pemimpin dan 503 di standby.
+### Merge rules
 
-### Aturan penggabungan
+- **Sync never deletes files.** Each server downloads what it lacks.
+- **Same item changed on both:** the leader's version wins and the other file is kept in `DATA_DIR/conflicts/`. Projects are not merged block by block. The folder is not cleaned automatically.
+- **Same username on both:** the incoming one becomes `ana.b`, with the same password and no admin rights.
+- **Deliberately deleted workspaces, classes or assignments** do not come back. Workspace files stay on a server that already copied them. The record is in `DATA_DIR/merge.json`.
 
-- **Tidak ada file yang dihapus oleh sinkronisasi.** Tiap server mengunduh yang belum dimilikinya.
-- **Data yang sama tapi berbeda isi** (workspace yang sama diubah di dua server): versi pemimpin yang dipakai, file versi lainnya disimpan di `DATA_DIR/conflicts/`. Isi proyek tidak digabung blok per blok. Folder ini tidak dibersihkan otomatis.
-- **Username sama di dua server** (misalnya dua akun `ana` yang dibuat terpisah): yang datang dari server lain menjadi `ana.b`, password tetap. Akun itu tidak menjadi admin.
-- **Workspace, kelas, atau tugas yang sengaja dihapus** pengguna tidak dimunculkan lagi. File workspace-nya tetap ada di server yang sudah sempat menyalin. Catatannya ada di `DATA_DIR/merge.json`.
+## Arduino boards and libraries (`mirror` and `migrate`)
 
-## Board dan library Arduino (mode `mirror` dan `migrate`)
+About every minute, each server installs packages its peer has and it lacks (`SYNC_INSTALLED_MS`).
 
-Sekitar tiap 1 menit, tiap server memasang board package dan library yang ada di server pasangannya tapi belum ada di dirinya (`SYNC_INSTALLED_MS`).
+- Run `npm run arduino:setup` once on each server.
+- Only missing items are downloaded; different versions are left alone.
+- Downloads come from official Arduino sources, so internet is needed. Unlisted libraries are skipped.
+- A library uninstalled on one server comes back while the other still has it.
 
-- Compiler harus sudah ada di kedua server: jalankan `npm run arduino:setup` sekali di masing-masing.
-- Yang diunduh hanya yang belum ada. Versi yang berbeda tidak diubah.
-- File diunduh dari sumber resmi Arduino, jadi server butuh internet. Library yang tidak ada di daftar resmi dilewati.
-- Karena tidak ada penghapusan, library yang di-uninstall di satu server akan terpasang lagi selama masih ada di server lain.
+### One address for both (recommended)
 
-### Satu alamat untuk semua (disarankan)
-
-Tanpa ini, orang yang **belum pernah** login tidak bisa membuka situs lewat alamat utama saat server utama mati (mereka harus membuka alamat backup). Dengan Caddy di mesin ketiga:
+Without this, people who have **never** logged in cannot use the main address while the main server is down. With Caddy on a third machine:
 
 ```
 studio.example.com {
@@ -78,17 +76,17 @@ studio.example.com {
 }
 ```
 
-Lalu isi `PUBLIC_URL=https://studio.example.com` di kedua server.
+Then set `PUBLIC_URL=https://studio.example.com` on both.
 
-### Batasan yang perlu diketahui
+### Limits
 
-- **Perubahan beberapa detik terakhir** sebelum server mati mungkin belum tersalin. Saat server itu kembali, perubahan yang hanya ada di sana diambil, dan file yang bentrok disimpan di `DATA_DIR/conflicts/`.
-- **Dua server, tanpa saksi:** kalau hanya jaringan antar server yang putus, keduanya bisa memimpin. Saat tersambung lagi, yang baru dibuat digabung, sedangkan untuk file yang bentrok satu versi menang dan yang lain disimpan di `conflicts/`.
-- Backup yang baru dinyalakan tidak mengambil alih kalau salinannya lebih tua dari 10 menit (`MIRROR_MAX_STALE_MS`).
-- **Board dashboard (MQTT) tidak ikut pindah**, karena alamat server tertanam di program yang di-upload.
-- Pindah otomatis saat halaman baru dibuka (service worker) butuh HTTPS atau `localhost`.
-- Hash password dan sesi ikut disalin ke server mirror (terenkripsi saat dikirim). Pasang mirror hanya di server milikmu sendiri.
+- The last few seconds of changes before a crash may not be copied. They are fetched when the server returns, with clashes kept in `conflicts/`.
+- **Two servers, no witness:** if only the link between them fails, both may lead. After reconnecting, new items merge and one version of each clashing file wins.
+- A freshly started backup will not take over if its copy is over 10 minutes old (`MIRROR_MAX_STALE_MS`).
+- **MQTT dashboard boards do not move**, because the server address is inside the uploaded program.
+- Automatic failover when opening a new page (service worker) needs HTTPS or `localhost`.
+- Password hashes and sessions are copied to the mirror (encrypted in transit). Only mirror to servers you own.
 
-### Memindahkan seluruh server
+### Moving a whole server
 
-Pasang server baru sebagai mirror dengan `SERVER_PRIORITY=2`, tunggu tersalin, matikan server lama, lalu ubah prioritas server baru menjadi `1`.
+Add the new server as a mirror with `SERVER_PRIORITY=2`, wait for the copy, stop the old one, then set the new priority to `1`.

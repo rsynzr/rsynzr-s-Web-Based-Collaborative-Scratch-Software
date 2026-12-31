@@ -1,33 +1,31 @@
-# Menghubungkan pemutar musik sendiri
+# Connecting your own music player
 
-Aplikasi apa pun bisa jadi sumber lagu. Cukup sediakan dua endpoint HTTP.
+Any app can be a song source by providing two HTTP endpoints.
 
-## Kontrak
+## Contract
 
-Setiap permintaan membawa header `x-api-key`. Tolak dengan 401 kalau kuncinya salah.
+Every request carries an `x-api-key` header. Reply 401 if the key is wrong.
 
-| Endpoint | Balasan |
+| Endpoint | Reply |
 |---|---|
-| `GET {BASE}/tracks` | `{ "tracks": [{ "id": "abc", "title": "Judul", "artist": "Nama" }] }` dalam 5 detik |
-| `GET {BASE}/tracks/{id}/stream` | File audio dengan `Content-Type` yang benar |
+| `GET {BASE}/tracks` | `{ "tracks": [{ "id": "abc", "title": "Title", "artist": "Name" }] }` within 5 seconds |
+| `GET {BASE}/tracks/{id}/stream` | The audio file with the correct `Content-Type` |
 
-- `id` hanya huruf, angka, `_` atau `-`, maksimal 64 karakter. Lagu dengan id lain dilewati.
-- Dukung header `Range` (balas 206) supaya orang yang baru masuk voice bisa mulai di tengah lagu.
-- Pakai format yang bisa diputar browser, misalnya MP3.
+- `id`: letters, digits, `_` or `-`, up to 64 characters. Others are skipped.
+- Support the `Range` header (reply 206) so late joiners can start mid-song.
+- Use a browser-playable format such as MP3.
 
-## Daftarkan di server Scratch
+## Register it on the Scratch server
 
 ```
-MUSIC_PROVIDERS=punyaku|http://10.0.0.5:5000|kunci-rahasia,lain|https://musik.example.com/api|kunci-lain
+MUSIC_PROVIDERS=mine|http://10.0.0.5:5000|secret-key,other|https://music.example.com/api|other-key
 ```
 
-Format: `nama|BASE|kunci`, dipisah koma. Nama maksimal 20 karakter (huruf, angka, `_`, `-`). Di mode mirror, isi sama di kedua server. Kunci tidak pernah dikirim ke browser.
+Format: `name|BASE|key`, comma-separated. Names have up to 20 characters (letters, digits, `_`, `-`). In mirror mode use the same value on both servers. Keys are never sent to the browser. The older `RESONANCE_URL` and `RESONANCE_KEY` still work.
 
-Resonance lama tetap jalan lewat `RESONANCE_URL` dan `RESONANCE_KEY`.
+## Example provider (Node 18+, Express)
 
-## Contoh penyedia (Node 18+, Express)
-
-Simpan lagu `*.mp3` di folder `songs/`, dengan nama file sesuai aturan `id`.
+Put `*.mp3` files in `songs/`, named by the `id` rules.
 
 ```js
 import express from 'express';
@@ -42,17 +40,17 @@ app.get('/tracks', (req, res) => res.json({
 }));
 app.get('/tracks/:id/stream', (req, res) => {
   if (!/^[\w-]{1,64}$/.test(req.params.id)) return res.sendStatus(404);
-  res.sendFile(`${req.params.id}.mp3`, { root: dir }); // Range sudah ditangani
+  res.sendFile(`${req.params.id}.mp3`, { root: dir }); // Range is already handled
 });
 app.listen(5000);
 ```
 
-Tes: `curl -H "x-api-key: KUNCI" http://localhost:5000/tracks`
+Test: `curl -H "x-api-key: KEY" http://localhost:5000/tracks`
 
-## Perilaku di Scratch
+## In Scratch
 
-- **Play for me**: hanya kamu yang dengar, tidak perlu masuk voice.
-- **Play for voice**: semua orang di voice workspace itu mendengar. Lagu pribadi dijeda, lalu lanjut setelah musik voice berhenti.
-- **Mute voice music**: musik voice dibisukan untukmu saja dan kamu bisa memutar lagu sendiri.
+- **Play for me**: only you hear it; no need to join voice.
+- **Play for voice**: everyone in the workspace's voice hears it. Private songs pause and resume afterwards.
+- **Mute voice music**: mutes it for you only, so you can play your own song.
 
-Semua pengguna server bisa melihat dan memutar semua lagu dari semua penyedia. Sediakan hanya lagu yang boleh dibagikan.
+Every user of the server can see and play every song from every provider. Only offer songs you may share.

@@ -2,7 +2,7 @@
 
 ## Workspaces
 
-Arduino blocks are explained one by one, in Indonesian, in `docs/BLOK.md` and `docs/BLOK-LIBRARY.md`.
+Arduino blocks are explained one by one in `docs/BLOK.md` and `docs/BLOK-LIBRARY.md`.
 
 Press **New workspace** and choose Scratch or Arduino. Everything you do is saved by itself.
 
