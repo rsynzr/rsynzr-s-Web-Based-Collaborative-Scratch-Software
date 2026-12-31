@@ -1,7 +1,6 @@
 // The live connection of one workspace: who is here, chat, voice and cursors. Both editors use it.
 import { avatar, el, icon, personColour, toast } from './ui.js';
 import { createVoice } from './voice.js';
-import { createMusic } from './music.js';
 
 export function createCollab({ roomId, user, onMessage, onOpen, onLost, onClosed, setStatus }) {
   const $ = (id) => document.querySelector(id);
@@ -22,12 +21,7 @@ export function createCollab({ roomId, user, onMessage, onOpen, onLost, onClosed
     socket.send(JSON.stringify(payload));
     return true;
   };
-  const voice = createVoice({ send, members: () => members, ownId: () => ownId, changed: showVoice, ice: () => iceServers });
-  const music = createMusic(voice);
-  let iceServers = null;
-  $('#voice-music').addEventListener('click', () => void music.open());
-  $('#voice-settings').addEventListener('click', () => voice.settings());
-  for (const [type, on] of [['pointerdown', true], ['pointerup', false], ['pointerleave', false]]) $('#voice-bar').addEventListener(type, () => voice.hold(on));
+  const voice = createVoice({ send, members: () => members, ownId: () => ownId, changed: showVoice });
 
   function connect() {
     const address = `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/sync?room=${roomId}`;
@@ -51,10 +45,8 @@ export function createCollab({ roomId, user, onMessage, onOpen, onLost, onClosed
     if (message.type === 'welcome') {
       attempts = 0;
       ownId = message.id;
-      iceServers = message.iceServers;
       voice.reconnected();
       setMembers(message.members || []);
-      void voice.resume();
       nodes.messages.replaceChildren();
       (message.messages || []).forEach((item) => addMessage(item, false));
       nodes.messages.scrollTop = nodes.messages.scrollHeight;
@@ -62,7 +54,6 @@ export function createCollab({ roomId, user, onMessage, onOpen, onLost, onClosed
     } else if (message.type === 'presence') setMembers(message.members || []);
     else if (message.type === 'chat:message') addMessage(message.message, true);
     else if (message.type === 'voice:signal') void voice.receive(message.from, message.signal);
-    else if (message.type === 'voice:music') voice.playMusic(message.song, message.elapsed);
     else if (message.type === 'error') toast(message.message || 'Something went wrong.', 'bad');
     else onMessage(message);
   }
@@ -133,13 +124,11 @@ export function createCollab({ roomId, user, onMessage, onOpen, onLost, onClosed
     nodes.voiceButton.title = voice.active ? 'Leave voice' : 'Talk with everyone here';
     nodes.voiceButton.replaceChildren(icon(voice.active ? 'leave' : 'mic'), el('span', { text: voice.active ? 'Leave voice' : 'Voice' }));
     nodes.voiceBar.hidden = !voice.active;
-    $('#voice-settings').hidden = !voice.active;
-    music.sync();
     nodes.voiceBar.replaceChildren(icon(voice.muted ? 'micOff' : 'mic', 16), el('span', { text: voice.muted ? 'Muted' : 'Mute' }));
     nodes.voiceBar.setAttribute('aria-pressed', String(voice.muted));
   }
   nodes.voiceButton.addEventListener('click', () => (voice.active ? voice.leave() : void voice.join()));
-  nodes.voiceBar.addEventListener('click', () => { if (voice.mode !== 'ptt') voice.toggleMute(); });
+  nodes.voiceBar.addEventListener('click', () => voice.toggleMute());
   showVoice();
 
   // ---- cursors ----

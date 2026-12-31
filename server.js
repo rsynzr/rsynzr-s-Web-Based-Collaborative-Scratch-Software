@@ -10,7 +10,6 @@ import { createDataFiles } from './server/data-files.js';
 import { createPackages } from './server/arduino-packages.js';
 import { createArduinoRoutes } from './server/arduino-routes.js';
 import { fail, sendJson } from './server/http.js';
-import { music } from './server/music.js';
 import { createMirror } from './server/mirror.js';
 import { createFederation } from './server/federation.js';
 import { createCluster } from './server/cluster.js';
@@ -65,7 +64,6 @@ async function handleApi(request, response, url) {
   if ((federation ||= createFederation(accounts)).handle(request, response, url)) return;
   const user = accounts.session(request)?.user || fail(401, 'Please log in to your account first.');
   if (path === '/api/mqtt') { sendJson(response, 200, { hosts: lanAddresses(), key: boardKey(String(request.headers['x-board-secret'] || '')) }); return; }
-  if (path.startsWith('/api/music/')) { await music(request, response, path); return; }
   if (path === '/api/school' || path.startsWith('/api/school/')) { await school(request, response, url, user); return; }
   if (path.startsWith('/api/arduino/') && await arduino(request, response, url, user)) return;
   if (await projectApi.handle(request, response, url, user)) return;

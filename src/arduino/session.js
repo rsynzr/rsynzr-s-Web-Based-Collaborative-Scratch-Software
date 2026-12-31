@@ -5,7 +5,7 @@ import { DEFAULT_BOARD, getBoard } from '../../shared/boards.js';
 import { api } from '../lib/api.js';
 import { ask, el, fileName, icon, personColour, save as saveFile, toast } from '../lib/ui.js';
 import { boardName, chooseBoard, isInstalled, offerCompiler, offerInstall, serverStatus } from './board-picker.js';
-import { chooseSettings, syncSettings } from './board-settings.js';
+import { chooseSettings } from './board-settings.js';
 import { fitPins, pinFields } from './define.js';
 import { createEditor, previewOf } from './editor.js';
 import { codeLines } from './highlight.js';
@@ -98,7 +98,7 @@ export function createArduinoSession({ roomId, user, root, collab, role, setStat
     sideButton.setAttribute('aria-pressed', String(!side.hidden));
   } }, icon('panel'));
   root.replaceChildren(el('div', { class: 'bench' },
-    el('div', { class: 'toolbar' }, el('label', { class: 'search' }, icon('search', 16), search), undo, redo, el('button', { type: 'button', class: 'button quiet', title: 'Add a library from the internet', onclick: () => void libraries.open() }, icon('library', 16), el('span', { text: 'Libraries' })), el('button', { type: 'button', class: 'button quiet', title: 'Files that go onto the board with the program', onclick: () => void files.open() }, icon('folder', 16), el('span', { text: 'Files' })), el('span', { class: 'grow' }), boardButton, settingsButton, checkButton, uploadButton, sideButton),
+    el('div', { class: 'toolbar' }, el('label', { class: 'search' }, icon('search', 16), search), undo, redo, el('button', { type: 'button', class: 'button quiet', title: 'Add a library from the internet', onclick: () => void libraries.open() }, icon('book', 16), el('span', { text: 'Libraries' })), el('button', { type: 'button', class: 'button quiet', title: 'Files that go onto the board with the program', onclick: () => void files.open() }, icon('folder', 16), el('span', { text: 'Files' })), el('span', { class: 'grow' }), boardButton, settingsButton, checkButton, uploadButton, sideButton),
     el('div', { class: 'arduino-main' }, el('div', { class: 'blocks-area' }, canvas, report), side)));
 
   function show(id) {
@@ -416,7 +416,6 @@ export function createArduinoSession({ roomId, user, root, collab, role, setStat
       toast(`@${message.username} changed the board to ${boardName(board)}.`);
     },
     'arduino:board-options'(message) {
-      syncSettings(message.board, message.options);
       boardOptions[message.board] = message.options;
       showBoard();
       if (message.username !== user.username) toast(`@${message.username} changed the settings of ${boardName(message.board)}.`);
@@ -502,7 +501,7 @@ export function createArduinoSession({ roomId, user, root, collab, role, setStat
     menu: () => [
       { label: 'Download C++ (.ino)', icon: 'download', run: () => saveFile(fileName(projectName(), 'ino'), program.code, 'text/plain') },
       { label: 'Download compiled program', icon: 'chip', run: () => void uploadFile().catch((error) => toast(error.message, 'bad')) },
-      { label: 'Libraries', icon: 'library', run: () => void libraries.open() },
+      { label: 'Libraries', icon: 'book', run: () => void libraries.open() },
       { label: 'Project files', icon: 'folder', run: () => void files.open() }
     ],
     saveVersion,

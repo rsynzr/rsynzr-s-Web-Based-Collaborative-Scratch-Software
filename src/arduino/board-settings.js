@@ -4,10 +4,6 @@ import { DANGER, ENCRYPTION } from '../../shared/board-options.js';
 import { el, icon, toast } from '../lib/ui.js';
 import { boardName } from './board-picker.js';
 
-let opened = null;
-/** Shows another person's saved change in the open dialog. */
-export const syncSettings = (board, values) => opened?.(board, values || {});
-
 /** Resolves to the changed settings ({} for all defaults), or null when nothing should change. */
 export async function chooseSettings(board, current) {
   let options;
@@ -35,12 +31,7 @@ export async function chooseSettings(board, current) {
         el('button', { type: 'button', class: 'button quiet', onclick: () => { for (const { option, select } of rows) select.value = option.default; } }, 'Reset to defaults'),
         el('button', { type: 'button', class: 'button', onclick: () => dialog.close() }, 'Cancel'),
         el('button', { type: 'submit', class: 'button primary' }, 'Save'))));
-    opened = (changedBoard, values) => {
-      if (changedBoard !== board) return;
-      for (const { option, select } of rows) select.value = values[option.key] ?? option.default;
-      toast('Settings were updated by someone else.');
-    };
-    dialog.addEventListener('close', () => { opened = null; dialog.remove(); resolve(answer); });
+    dialog.addEventListener('close', () => { dialog.remove(); resolve(answer); });
     document.body.append(dialog);
     dialog.showModal();
   });
