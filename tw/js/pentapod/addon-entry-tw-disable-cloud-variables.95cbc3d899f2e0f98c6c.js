@@ -1,0 +1,1 @@
+"use strict";(Array.isArray(self.webpackChunkscratch_gui)?self.webpackChunkscratch_gui:self.webpackChunkscratch_gui=[]).push([[3229],{58538(s,c,r){async function u({addon:s}){s.tab.redux.dispatch({type:"tw/SET_CLOUD",cloud:!1})}r.r(c),r.d(c,{resources:()=>a}),r.dn(u);const a={"userscript.js":u}}}]);

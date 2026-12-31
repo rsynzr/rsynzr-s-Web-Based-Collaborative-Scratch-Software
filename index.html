@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="description" content="Build Scratch projects and Arduino programs with blocks, together and live." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 4h4l2 2.4h5L16 4h12v10H16l-2 2.4H9L7 14H3z' fill='%233584e4'/%3E%3Cpath d='M3 16h4l2 2.4h5l2-2.4h13v11H16l-2 2.4H9L7 27H3z' fill='%23ffbf00'/%3E%3C/svg%3E" />
+    <title>rsynzr's Scratch Collab</title>
+  </head>
+  <body>
+    <div id="landing" class="landing" hidden>
+      <header class="site-header">
+        <a class="brand" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 4h4l2 2.4h5L16 4h12v10H16l-2 2.4H9L7 14H3z" style="fill:var(--accent)"/><path d="M3 16h4l2 2.4h5l2-2.4h13v11H16l-2 2.4H9L7 27H3z" style="fill:var(--secondary)"/></svg><span>rsynzr's Scratch Collab</span></a>
+        <nav><a class="to-login" href="#auth-title">Log in</a><a href="/guide.html">Guide</a></nav>
+      </header>
+      <main class="front">
+        <div class="pitch">
+          <h1 class="headline">One project.<br />Everyone’s hands on it.</h1>
+          <p class="lede">Build Scratch games and Arduino gadgets with your friends at the same time.</p>
+          <div class="program" id="program"><svg width="300" height="330" viewBox="0 0 200 220" aria-hidden="true"><path d="M1 65a4 4 0 0 1 4-4h8c2 0 3 1 4 2l4 4c1 1 2 2 4 2h12c2 0 3-1 4-2l4-4c1-1 2-2 4-2H192a4 4 0 0 1 4 4v32a4 4 0 0 1-4 4H64c-2 0-3 1-4 2l-4 4c-1 1-2 2-4 2h-12c-2 0-3-1-4-2l-4-4c-1-1-2-2-4-2H20a4 4 0 0 0-4 4v72a4 4 0 0 0 4 4H192a4 4 0 0 1 4 4v16a4 4 0 0 1-4 4H49c-2 0-3 1-4 2l-4 4c-1 1-2 2-4 2h-12c-2 0-3-1-4-2l-4-4c-1-1-2-2-4-2H5a4 4 0 0 1-4-4z" fill="#FFAB19" stroke="#CF8B17"/><path d="M1 21c25-22 71-22 96 0H192a4 4 0 0 1 4 4v32a4 4 0 0 1-4 4H49c-2 0-3 1-4 2l-4 4c-1 1-2 2-4 2h-12c-2 0-3-1-4-2l-4-4c-1-1-2-2-4-2H5a4 4 0 0 1-4-4z" fill="#FFBF00" stroke="#CC9900"/><path d="M16 105a4 4 0 0 1 4-4h8c2 0 3 1 4 2l4 4c1 1 2 2 4 2h12c2 0 3-1 4-2l4-4c1-1 2-2 4-2H192a4 4 0 0 1 4 4v32a4 4 0 0 1-4 4H64c-2 0-3 1-4 2l-4 4c-1 1-2 2-4 2h-12c-2 0-3-1-4-2l-4-4c-1-1-2-2-4-2H20a4 4 0 0 1-4-4z" fill="#4C97FF" stroke="#3373CC"/><path d="M16 145a4 4 0 0 1 4-4h8c2 0 3 1 4 2l4 4c1 1 2 2 4 2h12c2 0 3-1 4-2l4-4c1-1 2-2 4-2H192a4 4 0 0 1 4 4v32a4 4 0 0 1-4 4H64c-2 0-3 1-4 2l-4 4c-1 1-2 2-4 2h-12c-2 0-3-1-4-2l-4-4c-1-1-2-2-4-2H20a4 4 0 0 1-4-4z" fill="#9966FF" stroke="#774DCB"/><text x="12" y="45">when friends join</text><text x="12" y="85">forever</text><text x="26" y="125">build</text><text x="26" y="165">see every block move</text></svg><select id="make" aria-label="build"><option value="game">a game</option><option value="gadget">a gadget</option></select></div>
+          <div class="stage" id="stage"></div>
+          <p class="pitch-text" id="pitch-text"></p>
+        </div>
+        <section class="auth" aria-labelledby="auth-title">
+          <h2 id="auth-title">Log in</h2>
+          <form id="auth-form">
+            <label for="auth-username">Username</label>
+            <input id="auth-username" name="username" minlength="3" maxlength="35" autocomplete="username" autocapitalize="none" spellcheck="false" required />
+            <div class="only-register" hidden>
+              <label for="auth-display-name">Name others will see</label>
+              <input id="auth-display-name" name="displayName" maxlength="32" autocomplete="nickname" />
+              <label for="auth-type">I am</label>
+              <select id="auth-type">
+                <option value="personal">A student, or just making things</option>
+                <option value="teacher">A teacher</option>
+                <option value="school">A school administrator</option>
+              </select>
+              <div id="school-code-field" hidden>
+                <label for="auth-school-code">School sign-up code, if this server asks for one</label>
+                <input id="auth-school-code" type="password" maxlength="128" autocomplete="off" />
+              </div>
+            </div>
+            <label for="auth-password">Password</label>
+            <div class="password">
+              <input id="auth-password" name="password" type="password" minlength="10" maxlength="128" autocomplete="current-password" required />
+              <button id="auth-show" type="button" aria-controls="auth-password">Show</button>
+            </div>
+            <p class="hint only-register" hidden>At least 10 characters.</p>
+            <p class="form-error" id="auth-error" role="alert"></p>
+            <button class="button primary large" id="auth-submit" type="submit">Log in</button>
+          </form>
+          <p class="auth-switch"><span id="auth-switch-text">New here?</span> <button class="link" id="auth-switch" type="button">Create an account</button></p>
+        </section>
+      </main>
+      <section class="answers" aria-labelledby="answers-title">
+        <h2 id="answers-title">Before you start</h2>
+        <dl>
+          <div><dt>Nothing to install</dt><dd>It runs in the browser. Uploading to an Arduino needs Chrome or Edge on a computer.</dd></div>
+          <div><dt>Your own Scratch projects</dt><dd>Open .sb3 and .sb2 files, and save them to your computer again.</dd></div>
+          <div><dt>Boards</dt><dd>About 850, from the Uno to every ESP32, ESP8266, Pico and STM32. The owner of this server installs the ones you need.</dd></div>
+          <div><dt>Who can see your work</dt><dd>Only the people you invite. When you hand in an assignment, your teacher gets a copy.</dd></div>
+          <div><dt>Joining a class</dt><dd>Make an account, open Classes, and enter the code from your teacher.</dd></div>
+          <div><dt>Independent</dt><dd>This site is not affiliated with the Scratch Foundation or with Arduino.</dd></div>
+        </dl>
+      </section>
+    </div>
+
+    <div id="dashboard" class="dashboard" hidden>
+      <header class="site-header">
+        <a class="brand" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 4h4l2 2.4h5L16 4h12v10H16l-2 2.4H9L7 14H3z" style="fill:var(--accent)"/><path d="M3 16h4l2 2.4h5l2-2.4h13v11H16l-2 2.4H9L7 27H3z" style="fill:var(--secondary)"/></svg><span>rsynzr's Scratch Collab</span></a>
+        <nav><a href="/" aria-current="page">Workspaces</a><a href="/school.html">Classes</a><a href="/guide.html">Guide</a></nav>
+        <button class="account" id="account-button" type="button" aria-haspopup="menu" aria-expanded="false"></button>
+      </header>
+      <main class="page">
+        <section id="invitations" class="invitations" aria-label="Invitations" hidden></section>
+        <div class="page-title">
+          <h1>Workspaces</h1>
+          <button class="button primary large" id="create-button" type="button"><span data-icon="plus"></span>New workspace</button>
+        </div>
+        <div class="filters" id="filters" hidden>
+          <div class="switch" role="group" aria-label="Show">
+            <button type="button" data-kind="" aria-pressed="true">All</button>
+            <button type="button" data-kind="scratch" aria-pressed="false">Scratch</button>
+            <button type="button" data-kind="arduino" aria-pressed="false">Arduino</button>
+          </div>
+          <label class="search"><span data-icon="search" data-size="16"></span><input id="project-search" name="workspace-filter" autocomplete="off" data-1p-ignore data-lpignore="true" type="search" placeholder="Find a workspace" aria-label="Find a workspace" autocomplete="off" /></label>
+        </div>
+        <div class="project-grid" id="project-grid"></div>
+        <div class="first-steps" id="first-steps" hidden>
+          <p>You have no workspaces yet. What do you want to make first?</p>
+          <div class="kind-choices">
+            <button type="button" class="kind" data-create="scratch"><span class="kind-art" data-art="scratch"></span><b>A game or animation</b><span>In Scratch, on the screen</span></button>
+            <button type="button" class="kind" data-create="arduino"><span class="kind-art" data-art="arduino"></span><b>Something with electronics</b><span>With an Arduino, or the simulator</span></button>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <div id="workspace" class="workspace" hidden>
+      <header class="topbar">
+        <button class="button quiet square" id="leave-button" type="button" title="Back to workspaces" aria-label="Back to workspaces"><span data-icon="back" data-size="20"></span></button>
+        <input class="name-input" id="project-name" maxlength="64" aria-label="Workspace name" spellcheck="false" autocomplete="off" />
+        <span class="status" id="status" role="status"></span>
+        <span class="grow"></span>
+        <div class="avatars" id="avatars" aria-label="People here"></div>
+        <button class="button quiet" id="todo-button" type="button" title="To-do list"><span data-icon="check"></span><span>To-do</span><span class="badge" id="todo-badge" hidden></span></button>
+        <button class="button quiet" id="share-button" type="button"><span data-icon="share"></span><span>Share</span></button>
+        <button class="button quiet" id="voice-bar" type="button" hidden></button>
+        <button class="button quiet" id="voice-button" type="button"></button>
+        <button class="button quiet square" id="voice-settings" type="button" aria-label="Voice settings" title="Voice settings" hidden><span data-icon="sliders"></span></button>
+        <button class="button quiet" id="voice-music" type="button" title="Music" aria-label="Music"><span data-icon="music"></span><span>Music</span></button>
+        <button class="button quiet" id="chat-button" type="button" aria-pressed="false" aria-label="Chat"><span data-icon="chat"></span><span>Chat</span><span class="badge" id="chat-badge" hidden></span></button>
+        <button class="button quiet square" id="menu-button" type="button" aria-label="More" aria-haspopup="menu" aria-expanded="false"><span data-icon="more" data-size="20"></span></button>
+        <input id="file-input" type="file" hidden />
+      </header>
+      <div class="workspace-body">
+        <div class="editor-area">
+          <div class="editor-root" id="editor-root"></div>
+          <div class="remote-cursors" id="remote-cursors" aria-hidden="true"></div>
+          <div class="loading" id="loading"><span class="spinner"></span><p>Opening the workspace…</p></div>
+        </div>
+        <aside class="chat" id="chat-panel" aria-label="Chat" hidden>
+          <header><div><h2>Chat</h2><small id="online-count"></small></div><button class="button quiet square" id="chat-close" type="button" aria-label="Close chat"><span data-icon="close"></span></button></header>
+          <div class="messages" id="messages" aria-live="polite"></div>
+          <form id="chat-form"><div class="chat-mentions" id="chat-mentions"></div><textarea id="chat-input" rows="1" maxlength="1000" placeholder="Message, @name" aria-label="Write a message"></textarea><div class="chat-tools"><button class="button quiet" type="button" id="chat-file" aria-label="Attach image or video">📎</button><button class="button quiet" type="button" id="chat-record" aria-label="Record voice note" aria-pressed="false">🎤</button><button class="button quiet" type="button" id="chat-code" aria-label="Insert code">&lt;/&gt;</button><button class="button quiet" type="button" id="chat-block" aria-label="Tag selected block">🧩</button></div><button class="button primary" type="submit">Send</button></form>
+        </aside>
+      </div>
+    </div>
+
+    <dialog class="dialog create" id="create-dialog" aria-labelledby="create-title">
+      <form class="dialog-body" id="create-form">
+        <h2 id="create-title">New workspace</h2>
+        <fieldset class="kind-choices">
+          <legend class="sr-only">Kind of workspace</legend>
+          <label class="kind"><input type="radio" name="kind" value="scratch" checked /><span class="kind-art" data-art="scratch"></span><b>Scratch</b><span>Games, stories and animations on the screen</span></label>
+          <label class="kind"><input type="radio" name="kind" value="arduino" /><span class="kind-art" data-art="arduino"></span><b>Arduino</b><span>Lights, motors and sensors on a real board, or in the simulator</span></label>
+        </fieldset>
+        <label for="create-name">Name</label>
+        <input id="create-name" maxlength="64" autocomplete="off" />
+        <div id="arduino-options" hidden>
+          <label id="create-board-label" for="create-board">Board</label>
+          <button class="button slot" id="create-board" type="button" aria-labelledby="create-board-label create-board"></button>
+          <fieldset class="examples" id="create-examples"><legend>Start with</legend></fieldset>
+        </div>
+        <p class="form-error" id="create-error" role="alert"></p>
+        <div class="dialog-actions"><button class="button" type="button" data-close>Cancel</button><button class="button primary" type="submit" id="create-submit">Create workspace</button></div>
+      </form>
+    </dialog>
+
+    <dialog class="dialog" id="share-dialog" aria-labelledby="share-title">
+      <div class="dialog-body">
+        <div class="dialog-title"><h2 id="share-title">Share this workspace</h2><button class="button quiet square" type="button" data-close aria-label="Close"><span data-icon="close"></span></button></div>
+        <div class="owner-only">
+          <form id="invite-form" class="invite-form">
+            <label for="invite-username">Invite someone by username</label>
+            <div class="row"><input id="invite-username" required minlength="3" maxlength="24" autocapitalize="none" autocomplete="off" spellcheck="false" /><select id="invite-role" aria-label="What they can do"><option value="editor">can edit</option><option value="viewer">can look</option></select><button class="button primary" type="submit">Invite</button></div>
+          </form>
+          <p class="form-note" id="invite-note" role="status"></p>
+          <div class="link-row"><p><b>Or send a link.</b> Anyone with an account who opens it can edit. It works for 7 days, and a new link replaces the old one.</p><button class="button" type="button" id="invite-link"><span data-icon="copy" data-size="16"></span>Copy link</button></div>
+        </div>
+        <h3>People</h3>
+        <ul class="members" id="members"></ul>
+      </div>
+    </dialog>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
