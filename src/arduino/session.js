@@ -36,7 +36,7 @@ export function createArduinoSession({ roomId, user, root, collab, role, setStat
   const viewing = () => role() === 'viewer';
 
   // ---- layout -------------------------------------------------------------------------------
-  const search = el('input', { type: 'search', placeholder: 'Find a block', 'aria-label': 'Find a block', autocomplete: 'off' });
+  const search = el('input', { type: 'search', name: 'filter-q', autocomplete: 'off', 'data-lpignore': 'true', 'data-1p-ignore': '', placeholder: 'Find a block', 'aria-label': 'Find a block', autocomplete: 'off' });
   const undo = el('button', { type: 'button', class: 'button quiet square', title: 'Undo', 'aria-label': 'Undo', onclick: () => editor.workspace.undo(false) }, icon('undo'));
   const redo = el('button', { type: 'button', class: 'button quiet square', title: 'Redo', 'aria-label': 'Redo', onclick: () => editor.workspace.undo(true) }, icon('redo'));
   const boardButton = el('button', { type: 'button', class: 'button slot', title: 'Choose a board', onclick: async () => {

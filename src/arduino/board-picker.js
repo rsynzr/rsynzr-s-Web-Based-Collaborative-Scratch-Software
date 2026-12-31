@@ -60,7 +60,7 @@ export async function chooseBoard(current) {
   return new Promise((resolve) => {
     let answer = null;
     let group = '';
-    const search = el('input', { type: 'search', placeholder: `Search ${all.length} boards by name or chip`, 'aria-label': 'Search boards', autocomplete: 'off' });
+    const search = el('input', { type: 'search', name: 'filter-q', autocomplete: 'off', 'data-lpignore': 'true', 'data-1p-ignore': '', placeholder: `Search ${all.length} boards by name or chip`, 'aria-label': 'Search boards', autocomplete: 'off' });
     const list = el('ul', { class: 'board-list' });
     const note = el('p', { class: 'hint' });
     const tabs = [['', 'Popular'], ...Object.entries(GROUPS)].map(([id, name]) => el('button', { type: 'button', 'aria-pressed': String(id === ''), onclick: (event) => {

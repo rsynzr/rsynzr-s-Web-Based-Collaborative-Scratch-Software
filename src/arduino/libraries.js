@@ -86,7 +86,7 @@ export function createLibraries({ roomId, viewing, changed }) {
   }
 
   async function open(text = '') {
-    const search = el('input', { type: 'search', value: text, placeholder: 'Name, sensor or chip, or a GitHub link', 'aria-label': 'Search libraries', autocomplete: 'off', maxLength: 300 });
+    const search = el('input', { type: 'search', name: 'filter-q', autocomplete: 'off', 'data-lpignore': 'true', 'data-1p-ignore': '', value: text, placeholder: 'Name, sensor or chip, or a GitHub link', 'aria-label': 'Search libraries', autocomplete: 'off', maxLength: 300 });
     const title = el('h3');
     const list = el('ul', { class: 'library-list' });
     const note = el('p', { class: 'hint', role: 'status' });

@@ -40,6 +40,12 @@ document.querySelector('#guide').innerHTML = guide.split(/```/).map((part, index
 
 const headings = [...document.querySelectorAll('#guide h2')];
 headings.forEach((heading) => { heading.id = heading.textContent.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); });
-document.querySelector('#guide-nav').append(el('div', { class: 'guide-files' }, ...names.map((name) => el('a', { class: name === current ? 'button primary' : 'button', href: `?doc=${encodeURIComponent(name)}`, text: name.split('/').slice(name.includes('/docs/') ? -2 : -1).join('/') }))), ...headings.map((heading) => el('a', { href: `#${heading.id}`, text: heading.textContent })));
+document.querySelector('#guide-nav').append(el('div', { class: 'guide-files' }, ...names.map((name) => el('a', { 'aria-current': name === current ? 'page' : null, href: `?doc=${encodeURIComponent(name)}`, text: name.split('/').slice(name.includes('/docs/') ? -2 : -1).join('/') }))), ...headings.map((heading) => el('a', { href: `#${heading.id}`, text: heading.textContent })));
 if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
 });
+
+// Visitors who are not logged in see only the Guide link.
+const appLinks = [...document.querySelectorAll('.site-header nav a:not([aria-current])')];
+appLinks.forEach((link) => { link.hidden = true; });
+document.querySelector('.site-header nav').style.marginLeft = 'auto';
+fetch('/api/auth/me').then((res) => (res.ok ? res.json() : null)).then((me) => { if (me?.user) appLinks.forEach((link) => { link.hidden = false; }); }).catch(() => {});

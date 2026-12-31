@@ -38,7 +38,7 @@ const people = (user) => el('span', { class: 'person' }, el('b', { text: user.di
 function searchList(label, items, row) {
   const list = el('ul', { class: 'rows' });
   const note = el('p', { class: 'hint' });
-  const search = el('input', { type: 'search', placeholder: label, 'aria-label': label, autocomplete: 'off' });
+  const search = el('input', { type: 'search', name: 'filter-q', autocomplete: 'off', 'data-lpignore': 'true', 'data-1p-ignore': '', placeholder: label, 'aria-label': label, autocomplete: 'off' });
   const show = () => {
     const found = items.filter((item) => `${item.displayName} ${item.username}`.toLowerCase().includes(search.value.trim().toLowerCase()));
     list.replaceChildren(...found.slice(0, 50).map(row));

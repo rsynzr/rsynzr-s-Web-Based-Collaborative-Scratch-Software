@@ -1,10 +1,10 @@
-# Editor Scratch (TurboWarp)
+# Scratch editor (TurboWarp)
 
-## Membuka editor
-Buat workspace Scratch dari halaman Workspaces. Editor TurboWarp dimuat di dalamnya, dan perubahan terlihat oleh anggota lain.
+## Opening the editor
+Create a Scratch workspace on the Workspaces page. The TurboWarp editor loads inside it, and members see each other's changes.
 
-## Warna dan tema
-Buka menu akun, pilih Appearance. Warna utama bawaan #3584e4, warna sekunder #ffbf00 (tepi #c2970e), ada mode gelap. Bilah menu editor mengikuti warna ini saat editor dibuka.
+## Colours and theme
+Open the account menu and choose Appearance. The default primary colour is #3584e4 and the secondary is #ffbf00. Light mode is the default.
 
-## Berkas
-Editor bisa membuka .sb3 dan .sb2, lalu menyimpannya kembali ke komputer.
+## Files
+The editor opens .sb3 and .sb2 files and saves them back to your computer.

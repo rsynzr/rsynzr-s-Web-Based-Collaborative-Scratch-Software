@@ -196,7 +196,7 @@ function applyLook() {
   const root = document.documentElement;
   // Only a plain colour may reach the style sheet.
   for (const name of ['accent', 'secondary']) if (look[name] && !/^#[0-9a-f]{6}$/i.test(look[name])) delete look[name];
-  root.dataset.theme = (look.dark ?? matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+  root.dataset.theme = look.dark ? 'dark' : 'light';
   // A light colour of the person's own needs dark lettering on it.
   const light = look.accent && [1, 3, 5].reduce((sum, at, i) => sum + parseInt(look.accent.slice(at, at + 2), 16) * [0.299, 0.587, 0.114][i], 0) > 150;
   for (const [name, value] of [['--accent', look.accent], ['--accent-edge', look.accent && `color-mix(in srgb, ${look.accent} 75%, black)`], ['--on-accent', light && '#1b2430'], ['--secondary', look.secondary], ['--secondary-edge', look.secondary && `color-mix(in srgb, ${look.secondary} 76%, black)`]]) value ? root.style.setProperty(name, value) : root.style.removeProperty(name);
@@ -204,7 +204,6 @@ function applyLook() {
   try { localStorage.setItem('look', JSON.stringify(look)); } catch {}
 }
 applyLook();
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyLook);
 export function openAppearance() {
   const d = document.createElement('dialog');
   d.className = 'dialog create';
