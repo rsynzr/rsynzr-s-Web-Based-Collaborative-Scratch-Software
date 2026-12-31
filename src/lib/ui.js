@@ -1,5 +1,12 @@
 // Small building blocks for the interface: elements, icons, dialogs, menus and notices.
 const PATHS = {
+  pause: 'M8 5v14M16 5v14',
+  next: 'M6 5l10 7-10 7zM18 5v14',
+  prev: 'M18 5L8 12l10 7zM6 5v14',
+  shuffle: 'M4 6h3l10 12h3M4 18h3l10-12h3M18 4l2 2-2 2M18 16l2 2-2 2',
+  repeat: 'M5 11V9a3 3 0 0 1 3-3h11M16 3l3 3-3 3M19 13v2a3 3 0 0 1-3 3H5M8 21l-3-3 3-3',
+  library: 'M4 4h4v16H4zM10 4h4v16h-4zM16 5l4-1 1 15-4 1z',
+  guide: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9a2.5 2.5 0 1 1 3.500 2.300c-.7.3-1 .9-1 1.7M12 17h.01',
   back: 'M15 5l-7 7 7 7',
   more: 'M5 12h.01M12 12h.01M19 12h.01',
   plus: 'M12 5v14M5 12h14',
@@ -9,6 +16,8 @@ const PATHS = {
   mic: 'M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3',
   micOff: 'M4 4l16 16M9 9v2a3 3 0 0 0 4.5 2.6M15 11V6a3 3 0 0 0-5.7-1.3M5 11a7 7 0 0 0 11 5.7M12 18v3',
   leave: 'M14 4h5v16h-5M10 8l-4 4 4 4M6 12h9',
+  music: 'M9 18V5l11-2v12M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 15a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
+  hangup: 'M3 15.5v-2.2C5.4 11 8.5 10 12 10s6.6 1 9 3.3v2.2l-4 1-1-3.2c-2.6-.8-5.4-.8-8 0l-1 3.2z',
   share: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M19 8v6M16 11h6',
   download: 'M12 4v11M7 11l5 5 5-5M4 20h16',
   open: 'M12 16V5M7 9l5-5 5 5M4 20h16',
@@ -169,7 +178,7 @@ export function ago(time) {
   return unit ? new Intl.RelativeTimeFormat('en', { numeric: 'auto' }).format(-Math.floor(seconds / unit[1]), unit[0]) : 'just now';
 }
 
-const PEOPLE = ['#00797c', '#bf4408', '#774dcb', '#bb2d74', '#285ca3', '#4a7a12', '#9a5b00', '#8a3a9e'];
+const PEOPLE = ['#3949ab', '#bf4408', '#774dcb', '#bb2d74', '#285ca3', '#4a7a12', '#9a5b00', '#8a3a9e'];
 /** Every account keeps the same colour everywhere. */
 export function personColour(username) {
   let sum = 0;
@@ -180,4 +189,31 @@ export function avatar(name, username, className = 'avatar') {
   const node = el('span', { class: className, title: name, text: [...(name || '?')][0].toUpperCase() });
   node.style.background = personColour(username);
   return node;
+}
+
+const look = (() => { try { return JSON.parse(localStorage.getItem('look')) || {}; } catch { return {}; } })();
+function applyLook() {
+  const root = document.documentElement;
+  // Only a plain colour may reach the style sheet.
+  for (const name of ['accent', 'secondary']) if (look[name] && !/^#[0-9a-f]{6}$/i.test(look[name])) delete look[name];
+  root.dataset.theme = (look.dark ?? matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+  // A light colour of the person's own needs dark lettering on it.
+  const light = look.accent && [1, 3, 5].reduce((sum, at, i) => sum + parseInt(look.accent.slice(at, at + 2), 16) * [0.299, 0.587, 0.114][i], 0) > 150;
+  for (const [name, value] of [['--accent', look.accent], ['--accent-edge', look.accent && `color-mix(in srgb, ${look.accent} 75%, black)`], ['--on-accent', light && '#1b2430'], ['--secondary', look.secondary], ['--secondary-edge', look.secondary && `color-mix(in srgb, ${look.secondary} 76%, black)`]]) value ? root.style.setProperty(name, value) : root.style.removeProperty(name);
+  dispatchEvent(new Event('look'));
+  try { localStorage.setItem('look', JSON.stringify(look)); } catch {}
+}
+applyLook();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyLook);
+export function openAppearance() {
+  const d = document.createElement('dialog');
+  d.className = 'dialog create';
+  d.innerHTML = '<form method="dialog" class="dialog-body"><h2>Appearance</h2><label><input type="checkbox" name="dark"> Dark mode</label><label class="setting">Main colour<input type="color" name="accent"></label><label class="setting">Secondary colour<input type="color" name="secondary"></label><div class="dialog-actions"><button type="button" class="button quiet">Reset colours</button><button class="button primary">Done</button></div></form>';
+  const f = d.querySelector('form');
+  f.dark.checked = document.documentElement.dataset.theme === 'dark'; f.secondary.value = look.secondary || '#ffbf00'; f.secondary.oninput = () => { look.secondary = f.secondary.value; applyLook(); }; f.accent.value = look.accent || '#3584e4';
+  f.dark.onchange = () => { look.dark = f.dark.checked; applyLook(); };
+  f.accent.oninput = () => { look.accent = f.accent.value; applyLook(); };
+  f.querySelector('.quiet').onclick = () => { delete look.accent; delete look.secondary; f.accent.value = '#3584e4'; f.secondary.value = '#ffbf00'; applyLook(); };
+  d.onclose = () => d.remove();
+  document.body.append(d); d.showModal();
 }

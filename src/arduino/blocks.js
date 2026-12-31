@@ -94,7 +94,7 @@ category('control', 'Control', '#FFAB19', [
 ]);
 
 // ---- Pins -----------------------------------------------------------------------------------
-category('pins', 'Pins', '#0B8F87', [
+category('pins', 'Pins', '#3584E4', [
   block('pin_write', 'set pin %PIN to %STATE', { PIN: pinIn('output', '13'), STATE: menu(['HIGH', 'HIGH'], ['LOW', 'LOW']) }, 'do', (b, g) => {
     const p = g.pin(b, 'PIN', 'OUTPUT');
     if (p.fixed) g.part('led', { pin: p.code });

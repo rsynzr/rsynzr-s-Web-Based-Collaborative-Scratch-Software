@@ -70,7 +70,7 @@ const theme = () => Blockly.Theme.defineTheme('workbench', {
     workspaceBackgroundColour: '#ffffff', toolboxBackgroundColour: '#ffffff', toolboxForegroundColour: '#1b2430', flyoutBackgroundColour: '#f7f8f9',
     flyoutForegroundColour: '#1b2430', flyoutOpacity: 1, scrollbarColour: '#b4bcc6', scrollbarOpacity: 0.6, insertionMarkerColour: '#1b2430', insertionMarkerOpacity: 0.25
   },
-  fontStyle: { family: "'Atkinson Hyperlegible Next Variable', system-ui, sans-serif", weight: '600', size: 11.5 }
+  fontStyle: { family: "'Atkinson Hyperlegible Next Variable', system-ui, sans-serif", weight: '500', size: 11.5 }
 });
 
 const forBoard = (contents, board) => contents.map((item) => (item.kind === 'block' && !item.extraState ? freshBlock(item.type, board) : item));

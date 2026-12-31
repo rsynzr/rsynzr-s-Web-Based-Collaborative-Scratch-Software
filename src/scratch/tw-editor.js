@@ -32,10 +32,20 @@ export function mountTurboWarp(container) {
         const style = frame.contentDocument.createElement('style');
         style.id = 'brand-theme';
         style.textContent = `
+          [class*="menu-bar_menu-bar_"] { background: var(--brand) !important; border-bottom: 3px solid var(--brand-2); }
           /* These belong to the TurboWarp website, not to a shared workspace. */
           [class*="menu-bar_menu-bar-item"]:has([class*="community-button_"]),[class*="menu-bar_menu-bar-item"]:has([class*="community-button_"]) + [class*="divider_divider"],[class*="menu-bar_feedback-"],[class*="menu-bar_account-info-group"],[class*="menu-bar_title-field"],[class*="menu-bar_author-info"],[class*="project-title-input_"]{display:none!important}
           body.viewing .blocklyFlyout,body.viewing .blocklyToolboxDiv,body.viewing [class*="sprite-selector_"] [class*="action-menu_"],body.viewing [class*="stage-selector_"] [class*="action-menu_"],body.viewing [class*="menu-bar_file-group"],body.viewing [class*="gui_extension-button-container"]{pointer-events:none!important;opacity:.45}`;
         frame.contentDocument.head.append(style);
+        const paint = () => {
+          const look = getComputedStyle(document.documentElement);
+          const target = frame.contentDocument?.documentElement;
+          target?.style.setProperty('--brand', look.getPropertyValue('--accent'));
+          target?.style.setProperty('--brand-2', look.getPropertyValue('--secondary'));
+        };
+        paint();
+        addEventListener('look', paint);
+        window.dispatchEvent(new CustomEvent('editor-frame', { detail: frame.contentWindow }));
       }
       if (editor?.vm.editingTarget) setTimeout(() => resolve({ ...editor, frame }), 500);
       else if (Date.now() > deadline) reject(new Error('The TurboWarp editor did not start.'));

@@ -1,3 +1,4 @@
+import './lib/update.js';
 // The app around the editors: accounts, the list of workspaces, and the bar on top of an open workspace.
 import './style.css';
 import { api } from './lib/api.js';
@@ -5,13 +6,13 @@ import { drawStack } from './lib/block-art.js';
 import { createCollab } from './lib/collab.js';
 import { createTodos } from './lib/todos.js';
 import { arrive, forgetFailover, watchServers } from './lib/failover.js';
-import { ago, ask, askText, avatar, el, fillIcons, icon, showMenu, toast } from './lib/ui.js';
+import { openAppearance, ago, ask, askText, avatar, el, fillIcons, icon, showMenu, toast } from './lib/ui.js';
 import { openVersions } from './lib/versions.js';
 
 const $ = (selector) => document.querySelector(selector);
 const KINDS = {
   scratch: { name: 'Scratch', art: [{ c: '#FFBF00', w: 3, d: 0 }, { c: '#4C97FF', w: 3, d: 0 }, { c: '#FFAB19', w: 2, d: 0 }, { c: '#9966FF', w: 3, d: 1 }, { c: '#CF63CF', w: 2, d: 1 }] },
-  arduino: { name: 'Arduino', art: [{ c: '#FFBF00', w: 4, d: 0 }, { c: '#FFAB19', w: 2, d: 0 }, { c: '#9966FF', w: 4, d: 1 }, { c: '#0B8F87', w: 3, d: 1 }, { c: '#3FA3CF', w: 4, d: 0 }] }
+  arduino: { name: 'Arduino', art: [{ c: '#FFBF00', w: 4, d: 0 }, { c: '#FFAB19', w: 2, d: 0 }, { c: '#9966FF', w: 4, d: 1 }, { c: '#3584E4', w: 3, d: 1 }, { c: '#3FA3CF', w: 4, d: 0 }] }
 };
 let user = null;
 let moveTargets = []; // servers that workspaces can be moved to
@@ -32,9 +33,15 @@ function setRegistering(on) {
   $('#auth-switch').textContent = on ? 'Log in' : 'Create an account';
   document.querySelectorAll('.only-register').forEach((node) => { node.hidden = !on; });
   $('#auth-password').autocomplete = on ? 'new-password' : 'current-password';
+  showPassword(false);
   $('#auth-error').textContent = '';
 }
+function showPassword(on) {
+  $('#auth-password').type = on ? 'text' : 'password';
+  $('#auth-show').textContent = on ? 'Hide' : 'Show';
+}
 $('#auth-switch').addEventListener('click', () => { setRegistering(!registering); $('#auth-username').focus(); });
+$('#auth-show').addEventListener('click', () => showPassword($('#auth-password').type === 'password'));
 $('#auth-type').addEventListener('change', () => { $('#school-code-field').hidden = $('#auth-type').value !== 'school'; });
 $('#auth-form').addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -138,6 +145,7 @@ document.querySelectorAll('#filters [data-kind]').forEach((button) => button.add
 $('#account-button').addEventListener('click', async () => {
   const { peers } = await api('/api/federation/peers').catch(() => ({ peers: [] }));
   showMenu($('#account-button'), [
+    { label: 'Appearance', icon: 'sliders', run: openAppearance },
   ...peers.map((name) => ({ label: `Go to server ${name}`, icon: 'open', run: () => location.assign(`/api/federation/go?to=${name}`) })),
   { label: 'Change password', icon: 'edit', run: () => location.assign('/school.html#password') },
   { label: 'Log out', icon: 'leave', run: logOut }
@@ -309,7 +317,8 @@ async function openWorkspace(roomId, invite) {
     { label: 'Version history', icon: 'history', run: run(() => openVersions({ roomId, session, viewing: role === 'viewer' })) },
     ...session.menu(),
     null,
-    { label: 'Guide', icon: 'book', run: () => window.open('/guide.html', '_blank', 'noopener') }
+    { label: 'Appearance', icon: 'sliders', run: openAppearance },
+    { label: 'Guide', icon: 'guide', run: () => window.open('/guide.html', '_blank', 'noopener') }
   ]));
   $('#file-input').addEventListener('change', async () => {
     const [file] = $('#file-input').files;

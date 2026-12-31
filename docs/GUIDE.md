@@ -2,6 +2,8 @@
 
 ## Workspaces
 
+Arduino blocks are explained one by one, in Indonesian, in `docs/BLOK.md` and `docs/BLOK-LIBRARY.md`.
+
 Press **New workspace** and choose Scratch or Arduino. Everything you do is saved by itself.
 
 - **Share** invites someone by username, or gives you a link. Editors change things; viewers look, chat and download.

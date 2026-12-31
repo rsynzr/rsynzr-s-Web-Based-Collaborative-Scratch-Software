@@ -5,30 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#ffffff" />
     <meta name="description" content="Build Scratch projects and Arduino programs with blocks, together and live." />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 4h4l2 2.4h5L16 4h12v10H16l-2 2.4H9L7 14H3z' fill='%2300797c'/%3E%3Cpath d='M3 16h4l2 2.4h5l2-2.4h13v11H16l-2 2.4H9L7 27H3z' fill='%23ffbf00'/%3E%3C/svg%3E" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 4h4l2 2.4h5L16 4h12v10H16l-2 2.4H9L7 14H3z' fill='%233584e4'/%3E%3Cpath d='M3 16h4l2 2.4h5l2-2.4h13v11H16l-2 2.4H9L7 27H3z' fill='%23ffbf00'/%3E%3C/svg%3E" />
     <title>rsynzr's Scratch Collab</title>
   </head>
   <body>
     <div id="landing" class="landing" hidden>
       <header class="site-header">
-        <a class="brand" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 4h4l2 2.4h5L16 4h12v10H16l-2 2.4H9L7 14H3z" fill="#00797c"/><path d="M3 16h4l2 2.4h5l2-2.4h13v11H16l-2 2.4H9L7 27H3z" fill="#ffbf00"/></svg><span>rsynzr's Scratch Collab</span></a>
+        <a class="brand" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 4h4l2 2.4h5L16 4h12v10H16l-2 2.4H9L7 14H3z" style="fill:var(--accent)"/><path d="M3 16h4l2 2.4h5l2-2.4h13v11H16l-2 2.4H9L7 27H3z" style="fill:var(--secondary)"/></svg><span>rsynzr's Scratch Collab</span></a>
         <nav><a class="to-login" href="#auth-title">Log in</a><a href="/guide.html">Guide</a></nav>
       </header>
       <main class="front">
         <div class="pitch">
           <h1 class="headline">One project.<br />Everyone’s hands on it.</h1>
           <p class="lede">Build Scratch games and Arduino gadgets with your friends at the same time.</p>
-          <span class="peer peer-a" aria-hidden="true"><b>a friend</b></span>
-          <span class="peer peer-b" aria-hidden="true"><b>your teacher</b></span>
-          <div class="program" id="program">
-            <div class="pb hat">when friends join</div>
-            <div class="pb c-head">forever</div>
-            <div class="c-mouth">
-              <div class="pb blue"><label for="make">build</label> <select id="make"><option value="game">a game</option><option value="gadget">a gadget</option></select></div>
-              <div class="pb violet">see every block move</div>
-            </div>
-            <div class="pb c-foot"></div>
-          </div>
+          <div class="program" id="program"><svg class="program-svg" viewBox="0 0 220 240"><path d="M1 65a4 4 0 0 1 4-4h8c2 0 3 1 4 2l4 4c1 1 2 2 4 2h12c2 0 3-1 4-2l4-4c1-1 2-2 4-2H197a4 4 0 0 1 4 4v32a4 4 0 0 1-4 4H65c-2 0-3 1-4 2l-4 4c-1 1-2 2-4 2h-12c-2 0-3-1-4-2l-4-4c-1-1-2-2-4-2H21a4 4 0 0 0-4 4v88a4 4 0 0 0 4 4H197a4 4 0 0 1 4 4v24a4 4 0 0 1-4 4H49c-2 0-3 1-4 2l-4 4c-1 1-2 2-4 2h-12c-2 0-3-1-4-2l-4-4c-1-1-2-2-4-2H5a4 4 0 0 1-4-4z" fill="#FFAB19" stroke="#CF8B17"/><path d="M1 21c25-22 71-22 96 0H196a4 4 0 0 1 4 4v32a4 4 0 0 1-4 4H49c-2 0-3 1-4 2l-4 4c-1 1-2 2-4 2h-12c-2 0-3-1-4-2l-4-4c-1-1-2-2-4-2H5a4 4 0 0 1-4-4z" fill="#FFBF00" stroke="#CC9900"/><path d="M17 105a4 4 0 0 1 4-4h8c2 0 3 1 4 2l4 4c1 1 2 2 4 2h12c2 0 3-1 4-2l4-4c1-1 2-2 4-2H203a4 4 0 0 1 4 4v40a4 4 0 0 1-4 4H65c-2 0-3 1-4 2l-4 4c-1 1-2 2-4 2h-12c-2 0-3-1-4-2l-4-4c-1-1-2-2-4-2H21a4 4 0 0 1-4-4z" fill="#4C97FF" stroke="#3373CC"/><path d="M17 153a4 4 0 0 1 4-4h8c2 0 3 1 4 2l4 4c1 1 2 2 4 2h12c2 0 3-1 4-2l4-4c1-1 2-2 4-2H203a4 4 0 0 1 4 4v40a4 4 0 0 1-4 4H65c-2 0-3 1-4 2l-4 4c-1 1-2 2-4 2h-12c-2 0-3-1-4-2l-4-4c-1-1-2-2-4-2H21a4 4 0 0 1-4-4z" fill="#9966FF" stroke="#774DCB"/><text x="13" y="45">when friends join</text><text x="13" y="86">forever</text><text x="29" y="130">build</text><foreignObject x="68" y="113" width="120" height="26"><select id="make" aria-label="build"><option value="game">a game</option><option value="gadget">a gadget</option></select></foreignObject><text x="29" y="178">see every block move</text></svg></div>
           <div class="stage" id="stage"></div>
           <p class="pitch-text" id="pitch-text"></p>
         </div>
@@ -52,7 +42,10 @@
               </div>
             </div>
             <label for="auth-password">Password</label>
-            <input id="auth-password" name="password" type="password" minlength="10" maxlength="128" autocomplete="current-password" required />
+            <div class="password">
+              <input id="auth-password" name="password" type="password" minlength="10" maxlength="128" autocomplete="current-password" required />
+              <button id="auth-show" type="button" aria-controls="auth-password">Show</button>
+            </div>
             <p class="hint only-register" hidden>At least 10 characters.</p>
             <p class="form-error" id="auth-error" role="alert"></p>
             <button class="button primary large" id="auth-submit" type="submit">Log in</button>
@@ -75,7 +68,7 @@
 
     <div id="dashboard" class="dashboard" hidden>
       <header class="site-header">
-        <a class="brand" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 4h4l2 2.4h5L16 4h12v10H16l-2 2.4H9L7 14H3z" fill="#00797c"/><path d="M3 16h4l2 2.4h5l2-2.4h13v11H16l-2 2.4H9L7 27H3z" fill="#ffbf00"/></svg><span>rsynzr's Scratch Collab</span></a>
+        <a class="brand" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 4h4l2 2.4h5L16 4h12v10H16l-2 2.4H9L7 14H3z" style="fill:var(--accent)"/><path d="M3 16h4l2 2.4h5l2-2.4h13v11H16l-2 2.4H9L7 27H3z" style="fill:var(--secondary)"/></svg><span>rsynzr's Scratch Collab</span></a>
         <nav><a href="/" aria-current="page">Workspaces</a><a href="/school.html">Classes</a><a href="/guide.html">Guide</a></nav>
         <button class="account" id="account-button" type="button" aria-haspopup="menu" aria-expanded="false"></button>
       </header>
@@ -112,9 +105,11 @@
         <span class="grow"></span>
         <div class="avatars" id="avatars" aria-label="People here"></div>
         <button class="button quiet" id="todo-button" type="button" title="To-do list"><span data-icon="check"></span><span>To-do</span><span class="badge" id="todo-badge" hidden></span></button>
-        <button class="button" id="share-button" type="button"><span data-icon="share"></span><span>Share</span></button>
+        <button class="button quiet" id="share-button" type="button"><span data-icon="share"></span><span>Share</span></button>
         <button class="button quiet" id="voice-bar" type="button" hidden></button>
         <button class="button quiet" id="voice-button" type="button"></button>
+        <button class="button quiet square" id="voice-settings" type="button" aria-label="Voice settings" title="Voice settings" hidden><span data-icon="sliders"></span></button>
+        <button class="button quiet" id="voice-music" type="button" title="Music" aria-label="Music"><span data-icon="music"></span><span>Music</span></button>
         <button class="button quiet" id="chat-button" type="button" aria-pressed="false" aria-label="Chat"><span data-icon="chat"></span><span>Chat</span><span class="badge" id="chat-badge" hidden></span></button>
         <button class="button quiet square" id="menu-button" type="button" aria-label="More" aria-haspopup="menu" aria-expanded="false"><span data-icon="more" data-size="20"></span></button>
         <input id="file-input" type="file" hidden />

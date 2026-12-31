@@ -70,7 +70,7 @@ export function createSerialPort() {
   return api;
 }
 
-const LINES = ['#00797c', '#d98200', '#774dcb', '#c43d8a', '#3373cc', '#4a8a1c'];
+const LINES = ['#2563c9', '#d98200', '#774dcb', '#c43d8a', '#0e93b8', '#4a8a1c'];
 
 /** The Serial tab. Text can come from a real board or from the simulator. */
 export function createMonitor({ serial, simulatorSend }) {
