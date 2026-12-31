@@ -3,6 +3,8 @@ import { api } from './api.js';
 import { ask, toast } from './ui.js';
 
 const KEY = 'scs-failover';
+/** What the open page wants to take along to the other server. */
+export const carry = { state: () => null };
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
 const write = (servers) => { try { localStorage.setItem(KEY, JSON.stringify(servers)); } catch { /* only this tab then */ } };
 
@@ -32,6 +34,7 @@ export async function arrive() {
   const pass = note.get('failover');
   if (!pass) return;
   const room = note.get('room');
+  try { if (note.has('voice')) sessionStorage.setItem('scs-voice', note.get('voice')); } catch { /* join by hand then */ }
   history.replaceState(null, '', /^[a-f0-9]{24}$/.test(room || '') ? `/?room=${room}` : '/');
   await api('/api/cluster/enter', { body: { pass } }).then(() => toast('Moved to the server that is running now.'), () => {});
 }
@@ -64,7 +67,7 @@ export async function watchServers({ unsaved }) {
       }
       window.onbeforeunload = null;
       const room = new URLSearchParams(location.search).get('room');
-      location.assign(`${server.url}/#failover=${server.pass}${room ? `&room=${room}` : ''}`);
+      location.assign(`${server.url}/#failover=${server.pass}${room ? `&room=${room}` : ''}${carry.state() ? `&voice=${encodeURIComponent(carry.state())}` : ''}`);
       return;
     }
   }

@@ -5,7 +5,7 @@ import { drawStack } from './lib/block-art.js';
 import { createCollab } from './lib/collab.js';
 import { createTodos } from './lib/todos.js';
 import { arrive, forgetFailover, watchServers } from './lib/failover.js';
-import { ago, ask, askText, avatar, el, fillIcons, icon, showMenu, toast } from './lib/ui.js';
+import { openAppearance, ago, ask, askText, avatar, el, fillIcons, icon, showMenu, toast } from './lib/ui.js';
 import { openVersions } from './lib/versions.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -138,6 +138,7 @@ document.querySelectorAll('#filters [data-kind]').forEach((button) => button.add
 $('#account-button').addEventListener('click', async () => {
   const { peers } = await api('/api/federation/peers').catch(() => ({ peers: [] }));
   showMenu($('#account-button'), [
+    { label: 'Appearance', icon: 'sliders', run: openAppearance },
   ...peers.map((name) => ({ label: `Go to server ${name}`, icon: 'open', run: () => location.assign(`/api/federation/go?to=${name}`) })),
   { label: 'Change password', icon: 'edit', run: () => location.assign('/school.html#password') },
   { label: 'Log out', icon: 'leave', run: logOut }
@@ -309,7 +310,8 @@ async function openWorkspace(roomId, invite) {
     { label: 'Version history', icon: 'history', run: run(() => openVersions({ roomId, session, viewing: role === 'viewer' })) },
     ...session.menu(),
     null,
-    { label: 'Guide', icon: 'book', run: () => window.open('/guide.html', '_blank', 'noopener') }
+    { label: 'Appearance', icon: 'sliders', run: openAppearance },
+    { label: 'Guide', icon: 'guide', run: () => window.open('/guide.html', '_blank', 'noopener') }
   ]));
   $('#file-input').addEventListener('change', async () => {
     const [file] = $('#file-input').files;

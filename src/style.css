@@ -534,3 +534,7 @@ input[type='range'], progress { accent-color: var(--teal); }
   .answers dl div { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .peer { animation: none; } }
+
+:root[data-theme='dark'] { color-scheme: dark; --ink: #e6e9ee; --soft: #9aa5b4; --line: #2b323d; --edge: #3d4654; --canvas: #14171c; --paper: #1d222a; }
+:root[data-theme='dark'] .button.primary { color: #1b2430; }
+:root[data-theme='dark'] .button.quiet:hover:not(:disabled) { background: #ffffff1a; }

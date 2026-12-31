@@ -1,5 +1,7 @@
 // Small building blocks for the interface: elements, icons, dialogs, menus and notices.
 const PATHS = {
+  library: 'M4 4h4v16H4zM10 4h4v16h-4zM16 5l4-1 1 15-4 1z',
+  guide: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9a2.5 2.5 0 1 1 3.500 2.300c-.7.3-1 .9-1 1.7M12 17h.01',
   back: 'M15 5l-7 7 7 7',
   more: 'M5 12h.01M12 12h.01M19 12h.01',
   plus: 'M12 5v14M5 12h14',
@@ -180,4 +182,25 @@ export function avatar(name, username, className = 'avatar') {
   const node = el('span', { class: className, title: name, text: [...(name || '?')][0].toUpperCase() });
   node.style.background = personColour(username);
   return node;
+}
+
+const look = (() => { try { return JSON.parse(localStorage.getItem('look')) || {}; } catch { return {}; } })();
+function applyLook() {
+  const root = document.documentElement;
+  root.dataset.theme = look.dark ? 'dark' : 'light';
+  for (const [name, value] of [['--teal', look.accent], ['--teal-edge', look.accent && `color-mix(in srgb, ${look.accent} 75%, black)`]]) value ? root.style.setProperty(name, value) : root.style.removeProperty(name);
+  try { localStorage.setItem('look', JSON.stringify(look)); } catch {}
+}
+applyLook();
+export function openAppearance() {
+  const d = document.createElement('dialog');
+  d.className = 'dialog create';
+  d.innerHTML = '<form method="dialog" class="dialog-body"><h2>Appearance</h2><label><input type="checkbox" name="dark"> Dark mode</label><label class="setting">Main colour<input type="color" name="accent"></label><div class="dialog-actions"><button type="button" class="button quiet">Reset colour</button><button class="button primary">Done</button></div></form>';
+  const f = d.querySelector('form');
+  f.dark.checked = Boolean(look.dark); f.accent.value = look.accent || '#00797c';
+  f.dark.onchange = () => { look.dark = f.dark.checked; applyLook(); };
+  f.accent.oninput = () => { look.accent = f.accent.value; applyLook(); };
+  f.querySelector('.quiet').onclick = () => { delete look.accent; f.accent.value = '#00797c'; applyLook(); };
+  d.onclose = () => d.remove();
+  document.body.append(d); d.showModal();
 }

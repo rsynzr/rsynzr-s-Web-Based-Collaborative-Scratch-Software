@@ -34,6 +34,8 @@ export function createLive({ log = console } = {}) {
   function notify(userId, payload) { for (const [socket, client] of clients) if (client.user.id === userId) send(socket, payload); }
 
   const locks = createLocks(broadcast);
+  const songs = new Map(); // roomId -> song playing in voice
+  const toVoice = (roomId, payload) => { for (const [socket, other] of clients) if (other.roomId === roomId && other.voice) send(socket, payload); };
   const saving = createSaving({
     save(id) {
       if (!active()) return true;
@@ -59,7 +61,19 @@ export function createLive({ log = console } = {}) {
       record(edit, bytes) { saving.changed(room.id, client.connectionId, bytes); return projects.record(room, edit, bytes); }
     };
     if (message.type === 'chat:send') chat(socket, client, room, message);
-    else if (message.type === 'voice:state') { client.voice = Boolean(message.active); showMembers(room.id); }
+    else if (message.type === 'voice:state') { client.voice = Boolean(message.active); showMembers(room.id);
+      const song = songs.get(room.id);
+      if (!inRoom(room.id).some((other) => other.voice)) songs.delete(room.id);
+      else if (client.voice && song) send(socket, { type: 'voice:music', song, elapsed: (Date.now() - song.at) / 1000 });
+    }
+    else if (message.type === 'voice:music') {
+      if (!client.voice || (message.resume && songs.has(room.id))) return;
+      const elapsed = Math.max(0, Number(message.elapsed) || 0);
+      const { id, title } = message.song || {};
+      const song = /^[\w-]{1,20}~[\w-]{1,64}$/.test(id || '') ? { id, title: String(title || '').slice(0, 200), at: Date.now() - elapsed * 1000 } : null;
+      if (song) songs.set(room.id, song); else songs.delete(room.id);
+      toVoice(room.id, { type: 'voice:music', song, elapsed });
+    }
     else if (message.type === 'voice:signal') {
       if (!validSignal(message.signal)) return;
       for (const [peer, other] of clients) if (other.roomId === room.id && other.connectionId === message.target) send(peer, { type: 'voice:signal', from: client.connectionId, signal: message.signal });
@@ -90,7 +104,7 @@ export function createLive({ log = console } = {}) {
     send(socket, {
       type: 'welcome', id: client.connectionId, kind: room.kind, projectName: room.name, role: roleOf(room, user.id),
       ...(room.kind === 'arduino' ? { document: documentFor(room) } : { projectRevision: room.revision, empty: !room.project }),
-      messages: room.messages, members: membersOf(roomId)
+      iceServers: JSON.parse(process.env.ICE_SERVERS || 'null'), messages: room.messages, members: membersOf(roomId)
     });
     for (const lock of locks.list(roomId)) send(socket, { type: 'workspace:lock-state', action: 'locked', ...lock, userId: lock.connectionId });
     showMembers(roomId);
@@ -116,6 +130,7 @@ export function createLive({ log = console } = {}) {
       clients.delete(socket);
       locks.releaseFor(roomId, client.connectionId);
       showMembers(roomId);
+      if (!inRoom(roomId).some((other) => other.voice)) songs.delete(roomId);
       if (!active()) return;
       if (!inRoom(roomId).length) saving.left(roomId);
     });
